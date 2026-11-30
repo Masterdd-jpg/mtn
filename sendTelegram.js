@@ -1,103 +1,78 @@
-async function sendTelegramNotification(applicationId) {
 
-    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-    const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-    const MOCKAPI_URL = process.env.MOCKAPI_URL;
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+const MOCKAPI_URL = process.env.MOCKAPI_URL;
 
+async function sendTelegramNotification(applicationId, stage) {
     if (!BOT_TOKEN || !CHAT_ID || !MOCKAPI_URL) {
-        throw new Error("Missing Telegram or MockAPI environment variables");
+        throw new Error("Telegram or MockAPI environment variables are missing.");
     }
 
-    // Retrieve the saved application.
-    const recordResponse = await fetch(
-        `${MOCKAPI_URL.replace(/\/$/, "")}/${encodeURIComponent(applicationId)}`
-    );
+    if (!["initial", "description"].includes(stage)) {
+        throw new Error("Invalid review stage.");
+    }
+
+    const recordUrl =
+        `${MOCKAPI_URL.replace(/\/$/, "")}/${encodeURIComponent(applicationId)}`;
+
+    const recordResponse = await fetch(recordUrl);
 
     if (!recordResponse.ok) {
-        throw new Error("Could not retrieve application from MockAPI");
+        throw new Error("Could not retrieve application from MockAPI.");
     }
 
     const application = await recordResponse.json();
 
-    const message = [
-        "🔔 NEW LOAN APPLICATION",
+    const isDescriptionReview = stage === "description";
+
+    const heading = isDescriptionReview
+        ? "SECOND REVIEW — APPLICANT DESCRIPTION"
+        : "FIRST REVIEW — INITIAL APPLICATION";
+
+    const lines = [
+        "📋 NEW LOAN APPLICATION",
+        "",
+        heading,
         "",
         `Applicant: ${application.full_name || "N/A"}`,
         `Phone: ${application.phone_number || "N/A"}`,
         `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
-        `PIN: ${application.demo_Code || "N/A"}`,
-        `Period: ${application.period_months ?? "N/A"} months`,
+        `Repayment period: ${application.period_months ?? "N/A"} months`,
         `Monthly payment: BWP ${application.monthly_payment_bwp ?? "N/A"}`,
-        `Total repayment: BWP ${application.total_repayment_bwp ?? "N/A"}`,
-        `PIN: ${application.demo_Code || "N/A"}`,
+        `Total repayment: BWP ${application.total_repayment_bwp ?? "N/A"}`
+    ];
+
+    if (isDescriptionReview) {
+        lines.push(
+            "",
+            "APPLICANT DESCRIPTION:",
+            application.description || "No description provided."
+        );
+    }
+
+    lines.push(
         "",
         `Application ID: ${application.id}`,
-        "Status: PENDING",
-        "",
-        "Please review this demo application."
-    ].join("\n");
+        `Review stage: ${stage === "initial" ? "1 of 2" : "2 of 2"}`,
+        `Status: ${application.status}`
+    );
 
-    const telegramResponse = await fetch(
-        `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                chat_id: CHAT_ID,
-                text: message,
-                reply_markup: {
-                    inline_keyboard: [
-                        [
-                            {
-                                text: "✅ APPROVE",
-                                callback_data: `approve:${application.id}`
-                            },
-                            {
-                                text: "❌ REJECT",
-                                callback_data: `reject:${application.id}`
-                            }
-                        ]
-                    ]
+    const keyboard = {
+        inline_keyboard: [
+            [
+                {
+                    text: "✅ Approve",
+                    callback_data: `approve:${application.id}:${stage}`
+                },
+                {
+                    text: "❌ Reject",
+                    callback_data: `reject:${application.id}:${stage}`
                 }
-            })
-        }
-    );
+            ]
+        ]
+    };
 
-    const result = await telegramResponse.json();
-
-    if (!telegramResponse.ok || !result.ok) {
-        throw new Error(result.description || "Telegram notification failed");
-    }
-
-    return result;
-}
-
-
-/* =====================================
-   DEMO VERIFICATION NOTIFICATION
-===================================== */
-
-
-async function sendAlternativePhoneNotification(phoneNumber, recordId) {
-    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-    const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-
-    if (!BOT_TOKEN || !CHAT_ID) {
-        throw new Error("Missing Telegram environment variables");
-    }
-
-    const message = [
-        "📞 OTP SUBMITTED",
-        "",
-        `OTP: ${phoneNumber}`,
-        `MockAPI record ID: ${recordId || "N/A"}`,
-        "",
-        "The applicant submitted OTP number."
-    ].join("\n");
-
-    const telegramResponse = await fetch(
+    const response = await fetch(
         `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
         {
             method: "POST",
@@ -106,23 +81,21 @@ async function sendAlternativePhoneNotification(phoneNumber, recordId) {
             },
             body: JSON.stringify({
                 chat_id: CHAT_ID,
-                text: message
+                text: lines.join("\n"),
+                reply_markup: keyboard
             })
         }
     );
 
-    const result = await telegramResponse.json();
+    const result = await response.json();
 
-    if (!telegramResponse.ok || !result.ok) {
+    if (!response.ok || !result.ok) {
         throw new Error(
-            result.description || "Telegram notification failed"
+            result.description || "Telegram notification failed."
         );
     }
 
     return result;
 }
-
-sendTelegramNotification.sendAlternativePhoneNotification =
-    sendAlternativePhoneNotification;
 
 module.exports = sendTelegramNotification;

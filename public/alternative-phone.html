@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alternative Phone Number</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+    min-height: 100vh;
+}
+
+.top-section {
+    height: 230px;
+    background: #ffd600;
+    padding-top: 35px;
+    text-align: center;
+}
+
+.logo {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #fff;
+    color: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: bold;
+    margin: auto;
+}
+
+.top-section h2 {
+    margin: 14px 0 5px;
+    font-size: 24px;
+}
+
+.top-section p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.card {
+    width: calc(100% - 36px);
+    max-width: 430px;
+    background: #fff;
+    margin: -65px auto 30px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,.08);
+}
+
+.card-header {
+    padding: 22px 20px;
+    border-bottom: 1px solid #eee;
+}
+
+.card-header h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.card-header p {
+    margin: 0;
+    color: #666;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+form {
+    padding: 24px 20px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 9px;
+}
+
+input {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-size: 16px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #d5ad00;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 20px;
+    background: #ffd600;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.message {
+    display: none;
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.error {
+    display: block;
+    color: #a40000;
+    background: #ffeaea;
+}
+
+.success {
+    display: block;
+    color: #176b32;
+    background: #e8f7ed;
+}
+
+.note {
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    padding: 0 20px 22px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="top-section">
+    <div class="logo">MoMo</div>
+    <h2>Alternative Number</h2>
+    <p>Additional contact information</p>
+</div>
+
+<div class="card">
+
+    <div class="card-header">
+        <h3>ALTERNATIVE PHONE NUMBER</h3>
+        <p>
+            Enter another phone number where you can be reached
+            if your primary number is unavailable.
+        </p>
+    </div>
+
+    <form id="alternativePhoneForm">
+        <label for="alternativePhone">
+            Enter alternative phone number
+        </label>
+
+        <input
+            type="tel"
+            id="alternativePhone"
+            placeholder="Enter phone number"
+            inputmode="tel"
+            maxlength="20"
+            autocomplete="tel"
+            required
+        >
+
+        <button type="submit" id="submitButton">
+            SUBMIT PHONE NUMBER
+        </button>
+
+        <div id="message" class="message" role="status"></div>
+    </form>
+
+    <div class="note">
+        Your alternative number will be added to your application.
+    </div>
+
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const applicationId = params.get("id");
+const token = params.get("token");
+
+const form = document.getElementById("alternativePhoneForm");
+const phoneInput = document.getElementById("alternativePhone");
+const submitButton = document.getElementById("submitButton");
+const message = document.getElementById("message");
+
+let applicationApproved = false;
+
+function showMessage(text, type) {
+    message.textContent = text;
+    message.className = "message " + type;
+}
+
+async function checkApplicationStatus() {
+    if (!applicationId || !token) {
+        form.style.display = "none";
+        showMessage(
+            "Application details are missing. Please return to your application.",
+            "error"
+        );
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/api/status?id=${encodeURIComponent(applicationId)}&token=${encodeURIComponent(token)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to verify application.");
+        }
+
+        if (data.status === "approved") {
+            applicationApproved = true;
+            return;
+        }
+
+        form.style.display = "none";
+
+        if (data.status === "rejected") {
+            showMessage(
+                "Your application was not approved. Please return to the description page to make changes.",
+                "error"
+            );
+        } else {
+            showMessage(
+                "Your application is still being reviewed. Please return when it has been approved.",
+                "error"
+            );
+        }
+
+    } catch (error) {
+        form.style.display = "none";
+        showMessage(error.message, "error");
+    }
+}
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (!applicationApproved) {
+        showMessage("Your application must be approved first.", "error");
+        return;
+    }
+
+    const alternativePhone = phoneInput.value.trim();
+    const digits = alternativePhone.replace(/\D/g, "");
+
+    if (digits.length < 7 || digits.length > 15) {
+        showMessage(
+            "Please enter a valid phone number containing 7 to 15 digits.",
+            "error"
+        );
+        return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "SUBMITTING...";
+
+    try {
+        const response = await fetch("/api/alternative-phone", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                id: applicationId,
+                token: token,
+                alternative_phone_number: alternativePhone
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to save phone number.");
+        }
+
+        showMessage(
+            "Your alternative phone number has been saved successfully.",
+            "success"
+        );
+
+        phoneInput.disabled = true;
+        submitButton.textContent = "SUBMITTED";
+
+    } catch (error) {
+        showMessage(error.message, "error");
+        submitButton.disabled = false;
+        submitButton.textContent = "SUBMIT PHONE NUMBER";
+    }
+});
+
+checkApplicationStatus();
+</script>
+
+</body>
+</html>

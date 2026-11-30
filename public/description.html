@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Describe Your Request</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #fff;
+    color: #163b60;
+    min-height: 100vh;
+}
+
+.top-bar {
+    min-height: 120px;
+    padding: 25px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #eee;
+    gap: 12px;
+}
+
+.back-link {
+    color: #222;
+    text-decoration: none;
+    font-size: 25px;
+}
+
+.top-bar h1 {
+    font-size: 25px;
+    margin: 0;
+    color: #10375d;
+}
+
+.container {
+    width: calc(100% - 32px);
+    max-width: 960px;
+    margin: 95px auto 40px;
+    padding: 65px 8%;
+    border: 1px solid #eee;
+    border-radius: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+}
+
+h2 {
+    color: #103c69;
+    font-size: 34px;
+    margin: 0 0 22px;
+}
+
+.description {
+    color: #777;
+    font-size: 23px;
+    line-height: 1.4;
+    margin-bottom: 35px;
+}
+
+.notice {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    padding: 25px;
+    margin-bottom: 30px;
+    border: 2px solid #e8c48f;
+    border-radius: 18px;
+    background: #fff8ef;
+    color: #80501b;
+}
+
+.notice-icon {
+    width: 75px;
+    height: 75px;
+    min-width: 75px;
+    border: 7px solid #d78a23;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: bold;
+    font-size: 23px;
+}
+
+.notice strong {
+    display: block;
+    font-size: 21px;
+    margin-bottom: 8px;
+}
+
+.notice p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.4;
+}
+
+.timer-notice {
+    margin-bottom: 30px;
+}
+
+.timer-notice.expired {
+    border-color: #e5aaaa;
+    background: #fff0f0;
+    color: #a52222;
+}
+
+.timer-notice.expired .notice-icon {
+    border-color: #c94444;
+}
+
+label {
+    display: block;
+    color: #333;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    padding: 20px;
+    border: 2px solid #ddd;
+    border-radius: 15px;
+    font-family: Arial, sans-serif;
+    font-size: 19px;
+    line-height: 1.5;
+    outline: none;
+    resize: vertical;
+    min-height: 180px;
+    margin-bottom: 14px;
+}
+
+textarea:focus {
+    border-color: #164a7c;
+}
+
+textarea:disabled {
+    background: #f3f3f3;
+    cursor: not-allowed;
+}
+
+.input-hint {
+    color: #777;
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 0 25px;
+}
+
+button {
+    width: 100%;
+    padding: 20px;
+    border: none;
+    border-radius: 12px;
+    background: #123e69;
+    color: white;
+    font-size: 19px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.message {
+    display: none;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+.error {
+    color: #a52222;
+    background: #ffeded;
+}
+
+.success {
+    color: #176b40;
+    background: #e9f8ef;
+}
+
+@media(max-width:600px) {
+    .top-bar {
+        min-height: 90px;
+        padding: 18px;
+    }
+
+    .top-bar h1 {
+        font-size: 21px;
+    }
+
+    .back-link {
+        font-size: 19px;
+    }
+
+    .container {
+        margin-top: 45px;
+        padding: 35px 22px;
+    }
+
+    h2 {
+        font-size: 27px;
+    }
+
+    .description {
+        font-size: 19px;
+        margin-bottom: 28px;
+    }
+
+    .notice {
+        padding: 16px;
+        gap: 14px;
+    }
+
+    .notice-icon {
+        width: 55px;
+        height: 55px;
+        min-width: 55px;
+        font-size: 18px;
+        border-width: 5px;
+    }
+
+    .notice strong {
+        font-size: 17px;
+    }
+
+    .notice p {
+        font-size: 15px;
+    }
+
+    textarea {
+        font-size: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="top-bar">
+    <a href="javascript:history.back()" class="back-link">← Back</a>
+    <h1>Contact Details</h1>
+</header>
+
+<main class="container">
+
+    <h2>Describe Your Request</h2>
+
+    <div class="description">
+        Please provide a detailed description of your request below.
+    </div>
+
+    <div class="notice">
+        <div>
+            <strong>Important information</strong>
+            <p>
+                Your description will be sent to the administration
+                team for review.
+            </p>
+        </div>
+    </div>
+
+    <!-- 56-second countdown -->
+
+    <div class="notice timer-notice" id="timerNotice">
+        <div class="notice-icon" id="timerCircle">56</div>
+        <div>
+            <strong>
+                Time remaining: <span id="timer">56</span>s
+            </strong>
+            <p id="timerMessage">
+                Please submit your description within the time limit.
+            </p>
+        </div>
+    </div>
+
+    <form id="descriptionForm">
+
+        <label for="description">Your description</label>
+
+        <textarea
+            id="description"
+            name="description"
+            placeholder="Enter your description here..."
+            maxlength="2000"
+            rows="8"
+            required
+        ></textarea>
+
+        <p class="input-hint">
+            Please provide a brief description of your request.
+            Include any relevant details to help our team assist you.
+        </p>
+
+        <p id="errorMessage" class="message error"></p>
+
+        <p id="successMessage" class="message success">
+            Description submitted successfully.
+        </p>
+
+        <button type="submit" id="submitButton">
+            SUBMIT DESCRIPTION
+        </button>
+
+    </form>
+
+</main>
+
+<script>
+const form = document.getElementById("descriptionForm");
+const descriptionInput = document.getElementById("description");
+
+const error = document.getElementById("errorMessage");
+const success = document.getElementById("successMessage");
+const button = document.getElementById("submitButton");
+
+const timerDisplay = document.getElementById("timer");
+const timerCircle = document.getElementById("timerCircle");
+const timerNotice = document.getElementById("timerNotice");
+const timerMessage = document.getElementById("timerMessage");
+
+let timeLeft = 56;
+let submitted = false;
+
+// 56-second countdown
+
+const countdown = setInterval(() => {
+
+    if (submitted) {
+        clearInterval(countdown);
+        return;
+    }
+
+    timeLeft--;
+
+    timerDisplay.textContent = timeLeft;
+    timerCircle.textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+
+        clearInterval(countdown);
+
+        timerNotice.classList.add("expired");
+
+        timerNotice.querySelector("strong").textContent =
+            "Time limit reached";
+
+        timerMessage.textContent =
+            "The description session has expired. Reload the page to start again.";
+
+        descriptionInput.disabled = true;
+        button.disabled = true;
+
+        error.textContent =
+            "Your session has expired. Please reload the page.";
+
+        error.style.display = "block";
+    }
+
+}, 1000);
+
+
+// Submit description
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    if (submitted || timeLeft <= 0) {
+        return;
+    }
+
+    error.style.display = "none";
+    success.style.display = "none";
+
+    const description = descriptionInput.value.trim();
+
+    if (description.length < 10) {
+        error.textContent =
+            "Please enter a description of at least 10 characters.";
+
+        error.style.display = "block";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    try {
+
+        const response = await fetch("/api/description", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                description: description
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || "Unable to submit description."
+            );
+        }
+
+        submitted = true;
+        clearInterval(countdown);
+
+        success.textContent =
+            "Your description was submitted successfully.";
+
+        success.style.display = "block";
+
+        descriptionInput.disabled = true;
+
+        button.textContent = "SUBMITTED";
+
+        timerNotice.querySelector("strong").textContent =
+            "Submission completed";
+
+        timerMessage.textContent =
+            "Thank you for submitting your description.";
+
+    } catch (err) {
+
+        error.textContent =
+            err.message || "Unable to submit. Please try again.";
+
+        error.style.display = "block";
+
+        button.disabled = false;
+        button.textContent = "SUBMIT DESCRIPTION";
+    }
+
+});
+</script>
+
+</body>
+</html>
