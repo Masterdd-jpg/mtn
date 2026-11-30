@@ -17,35 +17,22 @@ const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const ADMIN_USER_ID = process.env.TELEGRAM_ADMIN_USER_ID;
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 
-function mockApiRecordUrl(id) {
+const PORT = process.env.PORT || 3000;
+
+// --------------------------------------------------
+// MOCKAPI HELPERS
+// --------------------------------------------------
+
+function mockApiCollectionUrl() {
     if (!MOCKAPI_URL) {
-        throw new Error("MOCKAPI_URL is not configured");
+        throw new Error("MOCKAPI_URL is not configured.");
     }
 
-    return `${MOCKAPI_URL.replace(/\/$/, "")}/${encodeURIComponent(id)}`;
+    return MOCKAPI_URL.replace(/\/$/, "");
 }
 
-async function telegramRequest(method, body) {
-    if (!BOT_TOKEN) {
-        throw new Error("TELEGRAM_BOT_TOKEN is not configured");
-    }
-
-    const response = await fetch(
-        `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
-        {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-        throw new Error(result.description || `Telegram ${method} failed`);
-    }
-
-    return result;
+function mockApiRecordUrl(id) {
+    return `${mockApiCollectionUrl()}/${encodeURIComponent(id)}`;
 }
 
 async function getApplication(id, token) {
@@ -64,7 +51,7 @@ async function getApplication(id, token) {
     }
 
     if (!response.ok) {
-        throw new Error("Could not retrieve application.");
+        throw new Error("Could not retrieve application from MockAPI.");
     }
 
     const application = await response.json();
@@ -81,7 +68,9 @@ async function getApplication(id, token) {
 async function updateApplication(id, application, changes) {
     const response = await fetch(mockApiRecordUrl(id), {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+            "Content-Type": "application/json"
+        },
         body: JSON.stringify({
             ...application,
             ...changes
@@ -89,22 +78,82 @@ async function updateApplication(id, application, changes) {
     });
 
     if (!response.ok) {
+        const details = await response.text();
+        console.error("MockAPI update failed:", details);
         throw new Error("Could not update application in MockAPI.");
     }
 
     return response.json();
 }
 
+// --------------------------------------------------
+// TELEGRAM HELPERS
+// --------------------------------------------------
+
+async function telegramRequest(method, body) {
+    if (!BOT_TOKEN) {
+        throw new Error("TELEGRAM_BOT_TOKEN is not configured.");
+    }
+
+    const response = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+        throw new Error(
+            result.description || `Telegram ${method} failed.`
+        );
+    }
+
+    return result;
+}
+
+async function notifyAdmin(applicationId, stage) {
+    try {
+        await sendTelegramNotification(
+            String(applicationId),
+            stage
+        );
+
+        return "sent";
+    } catch (error) {
+        console.error(
+            `Telegram ${stage} notification failed:`,
+            error.message
+        );
+
+        return "failed";
+    }
+}
+
+// --------------------------------------------------
+// ERROR HANDLER
+// --------------------------------------------------
+
 function sendError(res, error, fallback) {
     console.error(error.message);
 
     return res.status(error.statusCode || 500).json({
         ok: false,
-        error: error.statusCode ? error.message : fallback
+        error: error.statusCode
+            ? error.message
+            : fallback
     });
 }
 
-// Health check
+// --------------------------------------------------
+// HEALTH CHECK
+// --------------------------------------------------
+
 app.get("/health", (req, res) => {
     res.json({
         ok: true,
@@ -112,12 +161,21 @@ app.get("/health", (req, res) => {
     });
 });
 
-// Homepage
+// --------------------------------------------------
+// HOMEPAGE
+// --------------------------------------------------
+
 app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "public", "index.html"));
+    res.sendFile(
+        path.join(__dirname, "public", "index.html")
+    );
 });
 
-// FIRST SUBMISSION: personal and loan details
+// --------------------------------------------------
+// FIRST SUBMISSION
+// PERSONAL AND LOAN DETAILS
+// --------------------------------------------------
+
 app.post("/api/submit", async (req, res) => {
     try {
         if (!MOCKAPI_URL) {
@@ -149,15 +207,24 @@ app.post("/api/submit", async (req, res) => {
             });
         }
 
-        const statusToken = crypto.randomBytes(24).toString("hex");
+        const now = new Date().toISOString();
+
+        const statusToken = crypto
+            .randomBytes(24)
+            .toString("hex");
 
         const applicationData = {
             full_name: full_name.trim().slice(0, 120),
             phone_number: phone_number.trim().slice(0, 30),
+
             loan_amount_bwp: Number(loan_amount_bwp),
             period_months: Number(period_months),
-            monthly_payment_bwp: Number(monthly_payment_bwp) || 0,
-            total_repayment_bwp: Number(total_repayment_bwp) || 0,
+
+            monthly_payment_bwp:
+                Number(monthly_payment_bwp) || 0,
+
+            total_repayment_bwp:
+                Number(total_repayment_bwp) || 0,
 
             description: "",
             alternative_phone_number: "",
@@ -165,52 +232,110 @@ app.post("/api/submit", async (req, res) => {
             status: "initial_pending",
             status_token: statusToken,
 
-            created_at: new Date().toISOString(),
-            initial_submitted_at: new Date().toISOString()
+            created_at: now,
+            initial_submitted_at: now,
+
+            initial_decision: "",
+            initial_decision_at: null,
+
+            description_decision: "",
+            description_submitted_at: null,
+            description_decision_at: null,
+
+            alternative_phone_updated_at: null
         };
 
-        const saveResponse = await fetch(MOCKAPI_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(applicationData)
-        });
+        // SAVE A NEW RECORD TO MOCKAPI.
+        const saveResponse = await fetch(
+            mockApiCollectionUrl(),
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(applicationData)
+            }
+        );
+
+        const responseText = await saveResponse.text();
 
         if (!saveResponse.ok) {
-            throw new Error("Failed to save application to MockAPI.");
-        }
-
-        const savedApplication = await saveResponse.json();
-
-        let telegramNotification = "sent";
-
-        try {
-            await sendTelegramNotification(savedApplication.id, "initial");
-        } catch (telegramError) {
-            telegramNotification = "failed";
             console.error(
-                "First review notification failed:",
-                telegramError.message
+                "MockAPI save failed:",
+                responseText
+            );
+
+            throw new Error(
+                "MockAPI could not save the application."
             );
         }
 
+        let savedApplication;
+
+        try {
+            savedApplication = JSON.parse(responseText);
+        } catch {
+            throw new Error(
+                "MockAPI returned an invalid JSON response."
+            );
+        }
+
+        const applicationId =
+            savedApplication.id || savedApplication._id;
+
+        if (!applicationId) {
+            console.error(
+                "MockAPI response:",
+                savedApplication
+            );
+
+            return res.status(502).json({
+                ok: false,
+                error: "MockAPI did not return an application ID."
+            });
+        }
+
+        // SEND FIRST REVIEW NOTIFICATION.
+        const telegramNotification = await notifyAdmin(
+            applicationId,
+            "initial"
+        );
+
+        // RETURN THE ID AND TOKEN EXPECTED BY index.html.
         return res.status(201).json({
             ok: true,
-            message: "Initial application submitted.",
-            id: savedApplication.id,
-            token: savedApplication.status_token,
-            status: savedApplication.status,
+            message: "Application submitted successfully.",
+            id: String(applicationId),
+            status: "initial_pending",
+            status_token: statusToken,
             telegram_notification: telegramNotification
         });
 
     } catch (error) {
-        return sendError(res, error, "Application submission failed.");
+        return sendError(
+            res,
+            error,
+            "Application submission failed."
+        );
     }
 });
 
-// SECOND SUBMISSION: applicant's description
+// --------------------------------------------------
+// FIRST REVIEW STATUS IS CHECKED BY approval.html
+// --------------------------------------------------
+
+// --------------------------------------------------
+// SECOND SUBMISSION
+// APPLICANT DESCRIPTION
+// --------------------------------------------------
+
 app.post("/api/description", async (req, res) => {
     try {
-        const { id, token, description } = req.body;
+        const {
+            id,
+            token,
+            description
+        } = req.body;
 
         if (
             typeof description !== "string" ||
@@ -231,12 +356,13 @@ app.post("/api/description", async (req, res) => {
 
         const application = await getApplication(id, token);
 
-        // Only applicants approved at the first stage,
-        // or rejected at the description stage, may submit here.
+        // Only first-stage-approved applicants or
+        // second-stage-rejected applicants can resubmit.
         if (
-            !["initial_approved", "description_rejected"].includes(
-                application.status
-            )
+            ![
+                "initial_approved",
+                "description_rejected"
+            ].includes(application.status)
         ) {
             return res.status(403).json({
                 ok: false,
@@ -244,41 +370,56 @@ app.post("/api/description", async (req, res) => {
             });
         }
 
-        const updated = await updateApplication(id, application, {
-            description: description.trim(),
-            status: "description_pending",
-            description_submitted_at: new Date().toISOString(),
-            description_decision_at: null
-        });
+        const now = new Date().toISOString();
 
-        let telegramNotification = "sent";
+        // UPDATE THE EXISTING MOCKAPI RECORD.
+        const updated = await updateApplication(
+            id,
+            application,
+            {
+                description: description.trim(),
+                status: "description_pending",
+                description_submitted_at: now,
+                description_decision: "",
+                description_decision_at: null
+            }
+        );
 
-        try {
-            await sendTelegramNotification(updated.id, "description");
-        } catch (telegramError) {
-            telegramNotification = "failed";
-            console.error(
-                "Second review notification failed:",
-                telegramError.message
-            );
-        }
+        // SEND SECOND REVIEW NOTIFICATION.
+        const telegramNotification = await notifyAdmin(
+            updated.id || id,
+            "description"
+        );
 
         return res.json({
             ok: true,
             message: "Description submitted for second review.",
-            status: updated.status,
+            id: String(updated.id || id),
+            status: "description_pending",
             telegram_notification: telegramNotification
         });
 
     } catch (error) {
-        return sendError(res, error, "Unable to submit description.");
+        return sendError(
+            res,
+            error,
+            "Unable to submit description."
+        );
     }
 });
 
-// Save an alternative contact number after BOTH approvals.
+// --------------------------------------------------
+// ALTERNATIVE CONTACT NUMBER
+// AVAILABLE AFTER BOTH APPROVALS
+// --------------------------------------------------
+
 app.post("/api/alternative-phone", async (req, res) => {
     try {
-        const { id, token, alternative_phone_number } = req.body;
+        const {
+            id,
+            token,
+            alternative_phone_number
+        } = req.body;
 
         const alternativePhone = String(
             alternative_phone_number || ""
@@ -302,15 +443,20 @@ app.post("/api/alternative-phone", async (req, res) => {
             });
         }
 
-        const updated = await updateApplication(id, application, {
-            alternative_phone_number: alternativePhone,
-            alternative_phone_updated_at: new Date().toISOString()
-        });
+        const updated = await updateApplication(
+            id,
+            application,
+            {
+                alternative_phone_number: alternativePhone,
+                alternative_phone_updated_at:
+                    new Date().toISOString()
+            }
+        );
 
         return res.json({
             ok: true,
             message: "Alternative contact number saved.",
-            id: updated.id
+            id: String(updated.id || id)
         });
 
     } catch (error) {
@@ -322,7 +468,10 @@ app.post("/api/alternative-phone", async (req, res) => {
     }
 });
 
+// --------------------------------------------------
 // TELEGRAM ADMIN REVIEW WEBHOOK
+// --------------------------------------------------
+
 app.post("/api/telegram/webhook", async (req, res) => {
     try {
         const receivedSecret = req.get(
@@ -349,11 +498,16 @@ app.post("/api/telegram/webhook", async (req, res) => {
             !ADMIN_USER_ID ||
             !TELEGRAM_CHAT_ID
         ) {
-            throw new Error("Telegram webhook environment variables are missing.");
+            throw new Error(
+                "Telegram webhook environment variables are missing."
+            );
         }
 
-        // Verify administrator identity.
-        if (String(callback.from.id) !== String(ADMIN_USER_ID)) {
+        // VERIFY ADMINISTRATOR.
+        if (
+            String(callback.from.id) !==
+            String(ADMIN_USER_ID)
+        ) {
             await telegramRequest("answerCallbackQuery", {
                 callback_query_id: callback.id,
                 text: "You are not authorized to review this application.",
@@ -363,10 +517,11 @@ app.post("/api/telegram/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
-        // Verify review chat.
+        // VERIFY REVIEW CHAT.
         if (
             !callback.message ||
-            String(callback.message.chat.id) !== String(TELEGRAM_CHAT_ID)
+            String(callback.message.chat.id) !==
+            String(TELEGRAM_CHAT_ID)
         ) {
             await telegramRequest("answerCallbackQuery", {
                 callback_query_id: callback.id,
@@ -377,10 +532,17 @@ app.post("/api/telegram/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
-        // Callback format: approve:APPLICATION_ID:initial
-        // or reject:APPLICATION_ID:description
-        const [decision, applicationId, reviewStage] =
-            String(callback.data || "").split(":");
+        // EXPECTED CALLBACK DATA:
+        // approve:APPLICATION_ID:initial
+        // reject:APPLICATION_ID:initial
+        // approve:APPLICATION_ID:description
+        // reject:APPLICATION_ID:description
+
+        const [
+            decision,
+            applicationId,
+            reviewStage
+        ] = String(callback.data || "").split(":");
 
         if (
             !["approve", "reject"].includes(decision) ||
@@ -396,17 +558,20 @@ app.post("/api/telegram/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
+        // GET THE EXISTING MOCKAPI RECORD.
         const recordResponse = await fetch(
             mockApiRecordUrl(applicationId)
         );
 
         if (!recordResponse.ok) {
-            throw new Error("Application not found in MockAPI.");
+            throw new Error(
+                "Application not found in MockAPI."
+            );
         }
 
         const application = await recordResponse.json();
 
-        // Enforce the correct stage.
+        // VERIFY THAT THE DECISION MATCHES THE CURRENT STAGE.
         const expectedStatus =
             reviewStage === "initial"
                 ? "initial_pending"
@@ -422,6 +587,7 @@ app.post("/api/telegram/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
+        // DETERMINE THE NEW STATUS.
         let newStatus;
 
         if (reviewStage === "initial") {
@@ -443,13 +609,14 @@ app.post("/api/telegram/webhook", async (req, res) => {
         };
 
         if (reviewStage === "initial") {
-            changes.initial_decision_at = now;
             changes.initial_decision = decision;
+            changes.initial_decision_at = now;
         } else {
-            changes.description_decision_at = now;
             changes.description_decision = decision;
+            changes.description_decision_at = now;
         }
 
+        // SAVE THE ADMIN DECISION TO THE SAME RECORD.
         const updatedApplication = await updateApplication(
             applicationId,
             application,
@@ -462,15 +629,15 @@ app.post("/api/telegram/webhook", async (req, res) => {
                 : "SECOND REVIEW — DESCRIPTION";
 
         const resultLabel =
-            newStatus === "initial_approved" ||
-            newStatus === "approved"
+            decision === "approve"
                 ? "APPROVED"
                 : "REJECTED";
 
         const updatedMessage = [
-            resultLabel === "APPROVED"
-                ? "✅ APPLICATION " + resultLabel
-                : "❌ APPLICATION " + resultLabel,
+            decision === "approve"
+                ? "✅ APPLICATION APPROVED"
+                : "❌ APPLICATION REJECTED",
+
             "",
             reviewLabel,
             "",
@@ -478,6 +645,7 @@ app.post("/api/telegram/webhook", async (req, res) => {
             `Phone: ${application.phone_number || "N/A"}`,
             `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
             `Period: ${application.period_months ?? "N/A"} months`,
+
             ...(reviewStage === "description"
                 ? [
                     "",
@@ -485,12 +653,14 @@ app.post("/api/telegram/webhook", async (req, res) => {
                     application.description || "No description"
                 ]
                 : []),
+
             "",
-            `Application ID: ${application.id}`,
+            `Application ID: ${applicationId}`,
             `New status: ${updatedApplication.status}`,
             `Decision time: ${now}`
         ].join("\n");
 
+        // UPDATE THE TELEGRAM REVIEW MESSAGE.
         await telegramRequest("editMessageText", {
             chat_id: callback.message.chat.id,
             message_id: callback.message.message_id,
@@ -509,15 +679,25 @@ app.post("/api/telegram/webhook", async (req, res) => {
         return res.sendStatus(200);
 
     } catch (error) {
-        console.error("Telegram webhook error:", error.message);
+        console.error(
+            "Telegram webhook error:",
+            error.message
+        );
+
         return res.sendStatus(500);
     }
 });
 
+// --------------------------------------------------
 // APPLICANT STATUS CHECK
+// --------------------------------------------------
+
 app.get("/api/status", async (req, res) => {
     try {
-        const { id, token } = req.query;
+        const {
+            id,
+            token
+        } = req.query;
 
         const application = await getApplication(id, token);
 
@@ -527,15 +707,23 @@ app.get("/api/status", async (req, res) => {
         });
 
     } catch (error) {
-        return sendError(res, error, "Unable to check application status.");
+        return sendError(
+            res,
+            error,
+            "Unable to check application status."
+        );
     }
 });
 
-const PORT = process.env.PORT || 3000;
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
 
 if (require.main === module) {
     app.listen(PORT, () => {
-        console.log(`Loan API running on port ${PORT}`);
+        console.log(
+            `Loan API running on port ${PORT}`
+        );
     });
 }
 
