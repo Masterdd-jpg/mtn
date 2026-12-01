@@ -1401,8 +1401,7 @@ document.getElementById("confirmSubmitButton").addEventListener("click", async f
         behavior: "smooth"
     });
 
-    // Application information
-    // The demo verification code is deliberately not sent to the API.
+    
     const applicationData = {
         full_name: applicantName,
         phone_number: applicantPhone,
@@ -1413,7 +1412,7 @@ document.getElementById("confirmSubmitButton").addEventListener("click", async f
 
         total_repayment_bwp:
             Number(totalPayment.toFixed(2)),
-        demo_Code: demoCode,
+        
     };
 
     try {
@@ -1517,50 +1516,37 @@ async function checkApplicationStatus(applicationId, statusToken) {
 
             const data = await response.json();
 
-            if (data.status === "approved") {
+            if (data.status === "initial_approved") {
 
                 clearInterval(interval);
 
-                title.textContent = "Application Approved";
+                title.textContent = "Initial Review Passed";
 
                 message.textContent =
-                    "Congratulations! Your application has been approved. Redirecting to verification...";
+                    "Your application has passed the initial review.";
 
-                note.textContent = "APPLICATION APPROVED";
+                note.textContent = "INITIAL REVIEW APPROVED";
 
                 statusBox.style.display = "none";
-
-                // Redirect to the verification page
-                window.location.href = APPROVED_REDIRECT_URL;
 
                 return;
             }
 
-            if (data.status === "rejected") {
+            if (data.status === "initial_rejected") {
 
                 clearInterval(interval);
 
                 title.textContent = "Application Rejected";
 
                 message.textContent =
-                    "Unfortunately, your application has been rejected. You may start a new application.";
+                    "Your application did not pass the initial review.";
 
-                note.textContent = "APPLICATION REJECTED";
+                note.textContent = "INITIAL REVIEW REJECTED";
 
-                // Display a button to start again
-                statusBox.innerHTML = "";
-
-                const retryButton = document.createElement("button");
-                retryButton.textContent = "Start a New Application";
-                retryButton.type = "button";
-                retryButton.onclick = () => window.location.reload();
-
-                statusBox.appendChild(retryButton);
                 statusBox.style.display = "block";
 
                 return;
             }
-
             // Still pending
             message.textContent =
                 "Your application is awaiting approval. Please wait while we check its status.";
