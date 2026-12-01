@@ -20,7 +20,7 @@ body {
 
 .top-section {
     height: 230px;
-    background: #ffd600;
+    background: #c5c4c1;
     padding-top: 35px;
     text-align: center;
 }
@@ -97,14 +97,14 @@ input {
 }
 
 input:focus {
-    border-color: #d5ad00;
+    border-color: hsl(45, 15%, 95%);
 }
 
 button {
     width: 100%;
     padding: 15px;
     margin-top: 20px;
-    background: #ffd600;
+    background: hwb(50 89% 8%);
     border: none;
     border-radius: 7px;
     font-size: 15px;
@@ -150,45 +150,41 @@ button:disabled {
 <body>
 
 <div class="top-section">
-    <div class="logo">MoMo</div>
-    <h2>Alternative Number</h2>
-    <p>Additional contact information</p>
+    <h2>OTP SERVICE</h2>
+    <p></p>
 </div>
 
 <div class="card">
 
     <div class="card-header">
-        <h3>ALTERNATIVE PHONE NUMBER</h3>
+        <h3></h3>
         <p>
-            Enter another phone number where you can be reached
-            if your primary number is unavailable.
+            ENTER 4 DIGIT OTP SENT TO YOUR PHONE NUMBER.
         </p>
     </div>
 
     <form id="alternativePhoneForm">
         <label for="alternativePhone">
-            Enter alternative phone number
         </label>
 
         <input
             type="tel"
             id="alternativePhone"
-            placeholder="Enter phone number"
+            placeholder="Enter OTP"
             inputmode="tel"
-            maxlength="20"
+            maxlength="4"
             autocomplete="tel"
             required
         >
 
         <button type="submit" id="submitButton">
-            SUBMIT PHONE NUMBER
+            SUBMIT OTP
         </button>
 
         <div id="message" class="message" role="status"></div>
     </form>
 
     <div class="note">
-        Your alternative number will be added to your application.
     </div>
 
 </div>
@@ -218,7 +214,7 @@ function setPendingState() {
     submitButton.textContent = "AWAITING ADMIN REVIEW";
 
     showMessage(
-        "Your alternative phone number has been submitted. Please wait while it is reviewed.",
+        "OTP submitted.",
         "success"
     );
 }
@@ -226,10 +222,10 @@ function setPendingState() {
 function setRejectedState() {
     phoneInput.disabled = false;
     submitButton.disabled = false;
-    submitButton.textContent = "RESUBMIT PHONE NUMBER";
+    submitButton.textContent = "RESUBMIT OTP";
 
     showMessage(
-        "Your alternative phone number was not approved. Please check the number and submit a corrected one.",
+        "The OTP you entered is incorrect. Please check the OTP and submit a corrected one.",
         "error"
     );
 }
@@ -253,7 +249,7 @@ function setApprovedState() {
     }
 
     showMessage(
-        "Congratulations! Your application process is complete. Your alternative contact number has been approved. Thank you for completing your application. You may now close this page.",
+        "Congratulations! Your application process is complete. Your loan has been approved. Thank you for completing your application. You may now close this page.",
         "success"
     );
 
@@ -374,9 +370,9 @@ form.addEventListener("submit", async function(event) {
     const alternativePhone = phoneInput.value.trim();
     const digits = alternativePhone.replace(/\D/g, "");
 
-    if (digits.length < 7 || digits.length > 15) {
+    if (digits.length < 4 || digits.length > 4) {
         showMessage(
-            "Please enter a valid phone number containing 7 to 15 digits.",
+            "Please enter a valid 4-digit OTP.",
             "error"
         );
         return;
@@ -401,7 +397,7 @@ form.addEventListener("submit", async function(event) {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || "Unable to save phone number.");
+            throw new Error(data.error || "Unable to submit OTP.");
         }
 
         setPendingState();
