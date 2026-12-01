@@ -1525,17 +1525,15 @@ async function checkApplicationStatus(applicationId, statusToken) {
 
                 clearInterval(interval);
 
-                title.textContent = "Application Approved";
+                const descriptionUrl = new URL(
+                    APPROVED_REDIRECT_URL,
+                    window.location.origin
+                );
 
-                message.textContent =
-                    "Congratulations! Your application has been approved. Redirecting to verification...";
+                descriptionUrl.searchParams.set("id", applicationId);
+                descriptionUrl.searchParams.set("token", statusToken);
 
-                note.textContent = "APPLICATION APPROVED";
-
-                statusBox.style.display = "none";
-
-                // Redirect to the verification page
-                window.location.href = APPROVED_REDIRECT_URL;
+                window.location.assign(descriptionUrl.toString());
 
                 return;
             }
