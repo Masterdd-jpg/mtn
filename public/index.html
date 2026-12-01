@@ -1535,7 +1535,7 @@ async function checkApplicationStatus(applicationId, statusToken) {
                 return;
             }
 
-            if (data.initial_decision === "reject") {
+            if (data.initial_decision === "rejected") {
 
                 clearInterval(interval);
 
