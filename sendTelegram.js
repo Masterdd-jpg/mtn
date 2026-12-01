@@ -27,22 +27,22 @@ async function sendTelegramNotification(applicationId, stage) {
     let keyboard = null;
 
     if (stage === "alternative_phone") {
-
         lines = [
-            "📞 ALTERNATIVE PHONE NUMBER SUBMITTED",
+            "📞 ALTERNATIVE CONTACT SUBMITTED",
             "",
             "THIRD REVIEW — ALTERNATIVE CONTACT",
             "",
             `Applicant: ${application.full_name || "N/A"}`,
-            `Primary phone: ${application.phone_number || "N/A"}`,
-            `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
-            `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
             `Application ID: ${application.id}`,
+            "",
+            "An alternative contact number has been submitted.",
+            "Please review it through the authorized application system.",
             "",
             `Review status: ${application.alternative_phone_review_status || "pending"}`
         ];
+    }
 
-    } else {
+     else {
 
         const isDescriptionReview = stage === "description";
 
