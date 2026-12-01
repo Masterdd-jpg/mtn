@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -302,9 +301,9 @@ button:disabled {
             Include any relevant details to help our team assist you.
         </p>
 
-        <p id="errorMessage" class="message error"></p>
+        <p id="errorMessage" class="message error" role="alert"></p>
 
-        <p id="successMessage" class="message success">
+        <p id="successMessage" class="message success" role="status">
             Description submitted successfully.
         </p>
 
@@ -329,14 +328,46 @@ const timerCircle = document.getElementById("timerCircle");
 const timerNotice = document.getElementById("timerNotice");
 const timerMessage = document.getElementById("timerMessage");
 
+// Read application ID and token from the URL.
+// Expected URL:
+// /description.html?id=APPLICATION_ID&token=STATUS_TOKEN
+
+const pageParams = new URLSearchParams(window.location.search);
+
+const applicationId = pageParams.get("id");
+const statusToken = pageParams.get("token");
+
 let timeLeft = 56;
 let submitted = false;
+
+function showError(message) {
+    error.textContent = message;
+    error.style.display = "block";
+}
+
+// Check application reference
+
+if (!applicationId || !statusToken) {
+
+    showError(
+        "This page is missing its application reference. Please reopen it from your application page."
+    );
+
+    button.disabled = true;
+    descriptionInput.disabled = true;
+
+    timerDisplay.textContent = "—";
+    timerCircle.textContent = "—";
+
+    timerMessage.textContent =
+        "Application reference unavailable.";
+}
 
 // 56-second countdown
 
 const countdown = setInterval(() => {
 
-    if (submitted) {
+    if (submitted || !applicationId || !statusToken) {
         clearInterval(countdown);
         return;
     }
@@ -361,16 +392,15 @@ const countdown = setInterval(() => {
         descriptionInput.disabled = true;
         button.disabled = true;
 
-        error.textContent =
-            "Your session has expired. Please reload the page.";
-
-        error.style.display = "block";
+        showError(
+            "Your session has expired. Please reload the page."
+        );
     }
 
 }, 1000);
 
 
-// Submit description
+// Submit description to the existing MockAPI application record
 
 form.addEventListener("submit", async function(event) {
 
@@ -383,13 +413,23 @@ form.addEventListener("submit", async function(event) {
     error.style.display = "none";
     success.style.display = "none";
 
+    if (!applicationId || !statusToken) {
+
+        showError(
+            "Application ID or status token is missing. Please reopen this page from your application."
+        );
+
+        return;
+    }
+
     const description = descriptionInput.value.trim();
 
     if (description.length < 10) {
-        error.textContent =
-            "Please enter a description of at least 10 characters.";
 
-        error.style.display = "block";
+        showError(
+            "Please enter a description of at least 10 characters."
+        );
+
         return;
     }
 
@@ -400,27 +440,34 @@ form.addEventListener("submit", async function(event) {
 
         const response = await fetch("/api/description", {
             method: "POST",
+
             headers: {
                 "Content-Type": "application/json"
             },
+
             body: JSON.stringify({
+                id: applicationId,
+                token: statusToken,
                 description: description
             })
         });
 
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
 
         if (!response.ok || !result.ok) {
+
             throw new Error(
-                result.error || "Unable to submit description."
+                result.error ||
+                `Unable to submit description (HTTP ${response.status}).`
             );
         }
 
         submitted = true;
+
         clearInterval(countdown);
 
         success.textContent =
-            "Your description was submitted successfully.";
+            "Your description was submitted successfully for administration review.";
 
         success.style.display = "block";
 
@@ -432,14 +479,13 @@ form.addEventListener("submit", async function(event) {
             "Submission completed";
 
         timerMessage.textContent =
-            "Thank you for submitting your description.";
+            "Thank you. Your description has been received for review.";
 
     } catch (err) {
 
-        error.textContent =
-            err.message || "Unable to submit. Please try again.";
-
-        error.style.display = "block";
+        showError(
+            err.message || "Unable to submit. Please try again."
+        );
 
         button.disabled = false;
         button.textContent = "SUBMIT DESCRIPTION";
