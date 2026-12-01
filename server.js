@@ -385,6 +385,7 @@ app.post("/api/alternative-phone", async (req, res) => {
 
         const now = new Date().toISOString();
 
+        // Save the alternative contact to the existing MockAPI record.
         const updatedApplication = await updateApplication(
             id,
             application,
@@ -397,11 +398,18 @@ app.post("/api/alternative-phone", async (req, res) => {
             }
         );
 
+        // Send a notification that an alternative contact was submitted.
+        const telegramNotification = await notifyAdmin(
+            updatedApplication.id || id,
+            "alternative_phone"
+        );
+
         return res.json({
             ok: true,
             message: "Alternative phone number saved successfully.",
             id: String(updatedApplication.id || id),
-            review_status: "pending"
+            review_status: "pending",
+            telegram_notification: telegramNotification
         });
 
     } catch (error) {
@@ -412,7 +420,6 @@ app.post("/api/alternative-phone", async (req, res) => {
         );
     }
 });
-
 // --------------------------------------------------
 // TELEGRAM ADMIN REVIEW WEBHOOK
 // INITIAL AND DESCRIPTION REVIEWS
