@@ -204,25 +204,78 @@ const submitButton = document.getElementById("submitButton");
 const message = document.getElementById("message");
 
 let applicationApproved = false;
+let checkingStatus = false;
+let statusInterval = null;
 
 function showMessage(text, type) {
     message.textContent = text;
     message.className = "message " + type;
 }
 
+function setPendingState() {
+    phoneInput.disabled = true;
+    submitButton.disabled = true;
+    submitButton.textContent = "AWAITING ADMIN REVIEW";
+
+    showMessage(
+        "Your alternative phone number has been submitted. Please wait while it is reviewed.",
+        "success"
+    );
+}
+
+function setRejectedState() {
+    phoneInput.disabled = false;
+    submitButton.disabled = false;
+    submitButton.textContent = "RESUBMIT PHONE NUMBER";
+
+    showMessage(
+        "Your alternative phone number was not approved. Please check the number and submit a corrected one.",
+        "error"
+    );
+}
+
+function setApprovedState() {
+    form.style.display = "none";
+
+    showMessage(
+        "Your alternative phone number has been approved successfully.",
+        "success"
+    );
+
+    if (statusInterval) {
+        clearInterval(statusInterval);
+        statusInterval = null;
+    }
+}
+
 async function checkApplicationStatus() {
+
     if (!applicationId || !token) {
         form.style.display = "none";
+
         showMessage(
             "Application details are missing. Please return to your application.",
             "error"
         );
+
+        if (statusInterval) {
+            clearInterval(statusInterval);
+            statusInterval = null;
+        }
+
         return;
     }
 
+    if (checkingStatus) return;
+
+    checkingStatus = true;
+
     try {
         const response = await fetch(
-            `/api/status?id=${encodeURIComponent(applicationId)}&token=${encodeURIComponent(token)}`
+            `/api/status?id=${encodeURIComponent(applicationId)}&token=${encodeURIComponent(token)}`,
+            {
+                cache: "no-store"
+            }
         );
 
         const data = await response.json();
@@ -231,28 +284,65 @@ async function checkApplicationStatus() {
             throw new Error(data.error || "Unable to verify application.");
         }
 
-        if (data.status === "approved") {
-            applicationApproved = true;
+        // First check the main application approval.
+        if (data.status !== "approved") {
+            applicationApproved = false;
+            form.style.display = "none";
+
+            if (
+                data.status === "initial_rejected" ||
+                data.status === "description_rejected"
+            ) {
+                showMessage(
+                    "Your application was not approved. Please return to the relevant application page.",
+                    "error"
+                );
+            } else {
+                showMessage(
+                    "Your application is still being reviewed. Please wait for approval.",
+                    "error"
+                );
+            }
+
             return;
         }
 
-        form.style.display = "none";
+        applicationApproved = true;
+        form.style.display = "block";
 
-        if (data.status === "rejected") {
-            showMessage(
-                "Your application was not approved. Please return to the description page to make changes.",
-                "error"
-            );
-        } else {
-            showMessage(
-                "Your application is still being reviewed. Please return when it has been approved.",
-                "error"
-            );
+        // Now check the separate alternative-phone decision.
+        const reviewStatus =
+            data.alternative_phone_review_status || "not_submitted";
+
+        if (reviewStatus === "pending") {
+            setPendingState();
+        }
+
+        else if (reviewStatus === "approved") {
+            setApprovedState();
+        }
+
+        else if (reviewStatus === "rejected") {
+            setRejectedState();
+        }
+
+        else {
+            // No alternative number has been submitted yet.
+            phoneInput.disabled = false;
+            submitButton.disabled = false;
+            submitButton.textContent = "SUBMIT PHONE NUMBER";
         }
 
     } catch (error) {
-        form.style.display = "none";
-        showMessage(error.message, "error");
+        console.error("Status check failed:", error);
+
+        showMessage(
+            "Unable to check the review status. Retrying automatically...",
+            "error"
+        );
+
+    } finally {
+        checkingStatus = false;
     }
 }
 
@@ -260,7 +350,10 @@ form.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     if (!applicationApproved) {
-        showMessage("Your application must be approved first.", "error");
+        showMessage(
+            "Your application must be approved first.",
+            "error"
+        );
         return;
     }
 
@@ -297,22 +390,25 @@ form.addEventListener("submit", async function(event) {
             throw new Error(data.error || "Unable to save phone number.");
         }
 
-        showMessage(
-            "Your alternative phone number has been saved successfully.",
-            "success"
-        );
+        setPendingState();
 
-        phoneInput.disabled = true;
-        submitButton.textContent = "SUBMITTED";
+        // Immediately check the server, then continue polling.
+        await checkApplicationStatus();
 
     } catch (error) {
         showMessage(error.message, "error");
+
         submitButton.disabled = false;
         submitButton.textContent = "SUBMIT PHONE NUMBER";
     }
 });
 
+// Check immediately when the page opens.
 checkApplicationStatus();
+
+// Keep checking every 5 seconds for the admin decision.
+statusInterval = setInterval(checkApplicationStatus, 5000);
+
 </script>
 
 </body>

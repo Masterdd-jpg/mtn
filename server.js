@@ -685,7 +685,6 @@ app.post("/api/telegram/webhook", async (req, res) => {
 // --------------------------------------------------
 // APPLICANT STATUS CHECK
 // --------------------------------------------------
-
 app.get("/api/status", async (req, res) => {
     try {
         const { id, token } = req.query;
@@ -694,18 +693,19 @@ app.get("/api/status", async (req, res) => {
 
         return res.json({
             ok: true,
-            status: application.status
+            status: application.status,
+            alternative_phone_review_status:
+                application.alternative_phone_review_status || "not_submitted",
+            alternative_phone_review_decision:
+                application.alternative_phone_review_decision || "",
+            alternative_phone_reviewed_at:
+                application.alternative_phone_reviewed_at || null
         });
 
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Unable to check application status."
-        );
+        return sendError(res, error, "Unable to check application status.");
     }
 });
-
 // --------------------------------------------------
 // START SERVER
 // --------------------------------------------------
