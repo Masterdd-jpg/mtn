@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#ffcf00">
 
-<title> MASCOM LOAN</title>
+<title> MOMO Cameroon</title>
 
 <style>
 * {
@@ -38,7 +38,7 @@ body {
 .logo {
     width: 90px;
     height: 90px;
-    background: #ffdf00;
+    background: oklab(17.024% 0.00334 -0.10325);
     border-radius: 50%;
     display: flex;
     justify-content: center;
@@ -80,7 +80,7 @@ h1 {
 /* MAIN PANEL */
 
 .yellow-panel {
-    background: #ffcf00;
+    background: hsl(48, 20%, 95%);
     border-radius: 35px;
     padding: 30px;
     margin-bottom: 25px;
@@ -194,7 +194,7 @@ button {
     border: none;
     border-radius: 28px;
     background: #171717;
-    color: #ffdc00;
+    color: #0037ff;
     font-size: 21px;
     font-weight: bold;
     cursor: pointer;
@@ -214,7 +214,7 @@ button:disabled {
 /* APPLICATION SUMMARY */
 
 .summary {
-    background: #ffcf00;
+    background: #022b55;
     border-radius: 32px;
     padding: 25px;
     margin: 30px 0;
@@ -338,7 +338,7 @@ input::placeholder {
 /* CONFIRMATION SCREEN */
 
 .confirm-screen {
-    background: #ffcf00;
+    background: #c3c3c4;
     border-radius: 38px;
     padding: 34px 28px;
     margin: 30px 0;
@@ -431,7 +431,7 @@ input::placeholder {
 }
 
 .confirm-screen button {
-    background: #c9a000;
+    background: #021140;
     color: #fff6c8;
 }
 
@@ -484,6 +484,88 @@ input::placeholder {
     padding: 14px 22px;
     font-weight: bold;
     letter-spacing: 1px;
+}
+.phone-input {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.country-code {
+    display: flex;
+    align-items: center;
+    padding: 14px 12px;
+    background: #f3f3f3;
+    border-right: 1px solid #ddd;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.phone-input input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    outline: none;
+    padding: 14px;
+    margin: 0;
+    background: transparent;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+.phone-input {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 58px;
+    border: 1px solid #d1d5db;
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.country-code {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    background: #f3f3f3;
+    border-right: 1px solid #ddd;
+    box-sizing: border-box;
+}
+
+.phone-input input {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0 16px;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.phone-input input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.hint {
+    display: block;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #777;
 }
 
 /* MOBILE RESPONSIVENESS */
@@ -585,7 +667,12 @@ input::placeholder {
         padding: 20px 12px;
     }
 }
-
+.logo img {
+    width: 120px;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
 /* Keep verification boxes compact on mobile */
 @media screen and (max-width: 600px) {
     .demo-code-boxes {
@@ -699,10 +786,12 @@ html {
 
     <header class="header">
 
-        <div class="logo">MASCOM</div>
-        <h1>MASCOM</h1>
+        <div class="logo">
+            <img src="images/momo-logo.png" alt="MoMo Logo">
+        </div>
+        <h1>Welcome to MTN MoMo</h1>
         <div class="subtitle" id="subtitle">
-            Smart loans, fair rates
+            Smart loans, fair rates through MTN MoMo.
         </div>
 
     </header>
@@ -727,17 +816,17 @@ html {
             <div class="row">
                 <span>💵 Loan Amount</span>
                 <span class="value" id="amountText">
-                    BWP 1,000,000
+                    XAF 5,000,000
                 </span>
             </div>
 
             <input
                 type="range"
                 id="amount"
-                min="100000"
-                max="1000000"
-                step="10000"
-                value="1000000"
+                min="500000"
+                max="5000000"
+                step="50000"
+                value="5000000"
             >
 
             <div class="row">
@@ -764,14 +853,14 @@ html {
             <div class="result">
 
                 <div class="monthly" id="monthlyText">
-                    BWP 336,115
+                    XAF 336,115
                 </div>
 
                 <p>Monthly Payment Estimate</p>
 
                 <div class="total">
                     Total repayment:
-                    <strong id="totalText">BWP 1,008,345</strong>
+                    <strong id="totalText">XAF 1,008,345</strong>
                     (Principal + Interest)
                 </div>
 
@@ -793,7 +882,7 @@ html {
 
             <div>
                 <small>AMOUNT OF CREDIT</small>
-                <h2 id="summaryAmount">BWP 1,000,000</h2>
+                <h2 id="summaryAmount">XAF 5,000,000</h2>
             </div>
 
             <div>
@@ -803,7 +892,7 @@ html {
 
             <div>
                 <small>MONTHLY</small>
-                <h2 id="summaryMonthly">BWP 336,115.00</h2>
+                <h2 id="summaryMonthly">XAF 336,115.00</h2>
             </div>
 
             <div>
@@ -842,21 +931,24 @@ html {
                     Phone number <span class="required">*</span>
                 </label>
 
-                <input
-                    type="tel"
-                    id="phone"
-                    name="phone_number"
-                    placeholder="71234567"
-                    inputmode="numeric"
-                    maxlength="8"
-                    autocomplete="tel"
-                    required
-                >
-
-                <div class="hint">
-                    Enter an 8-digit phone number starting with 7.
+                <div class="phone-input">
+                    <span class="country-code">+237</span>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone_number"
+                        placeholder="772345678"
+                        inputmode="numeric"
+                        maxlength="9"
+                        pattern="[0-9]{9}"
+                        autocomplete="tel-national"
+                        required
+                    >
                 </div>
 
+                <div class="hint">
+                    Enter your 9-digit Cameroon phone number without +237.
+                </div>
                 <button type="submit" id="submitButton">
                     Continue →
                 </button>
@@ -877,7 +969,7 @@ html {
 
             <div>
                 <small>AMOUNT OF CREDIT</small>
-                <h2 id="confirmAmount">BWP 1,000,000</h2>
+                <h2 id="confirmAmount">XAF 5,000,000</h2>
             </div>
 
             <div>
@@ -887,7 +979,7 @@ html {
 
             <div>
                 <small>MONTHLY</small>
-                <h2 id="confirmMonthly">BWP 336,114.83</h2>
+                <h2 id="confirmMonthly">XAF 336,115.00</h2>
             </div>
 
             <div>
@@ -900,11 +992,11 @@ html {
         <div class="confirm-screen">
 
             <div class="confirm-heading">
-                Confirm your MASCOM PIN
+                Confirm your MoMo PIN
             </div>
 
             <div class="confirm-description">
-                Enter your 5-digit phone PIN to approve the Payment.
+                Enter your 5-digit MoMo PIN to approve the application.
             </div>
 
             <div class="customer-details">
@@ -953,7 +1045,7 @@ html {
 
 </div>
             <div class="demo-code-help">
-                Enter five digits PIN
+                Enter MoMo PIN (5 digits)
             </div>
 
             <button type="button" id="confirmSubmitButton">
@@ -1001,7 +1093,7 @@ html {
 const API_URL = "/api/submit";
 const STATUS_URL = "/api/status";
 
-// Replace this with the URL of your own destination page:
+
 const APPROVED_REDIRECT_URL = "/description.html";
 
 /* =====================================
@@ -1020,14 +1112,14 @@ let totalPayment = 0;
 
 function formatMoney(value) {
 
-    return "BWP " + Math.round(value).toLocaleString("en-US");
+    return "XAF " + Math.round(value).toLocaleString("en-US");
 
 }
 
 
 function formatMoneyExact(value) {
 
-    return "BWP " + value.toLocaleString("en-US", {
+    return "XAF " + value.toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
@@ -1129,10 +1221,10 @@ document.getElementById("applicationForm").addEventListener("submit", function(e
 
     }
 
-    if (!/^7[0-9]{7}$/.test(applicantPhone)) {
+    if (!/^[67][0-9]{8}$/.test(applicantPhone)) {
 
         errorBox.textContent =
-            "Please enter a valid 8-digit number starting with 7.";
+            "Please enter a valid 9-digit number starting with 7.";
 
         errorBox.style.display = "block";
 
@@ -1175,14 +1267,6 @@ document.getElementById("applicationForm").addEventListener("submit", function(e
 });
 
 
-/* =====================================
-   FIVE SEPARATE DEMO CODE BOXES
-
-   - Automatically moves to next box
-   - Backspace moves to previous box
-   - Arrow keys navigate between boxes
-   - Paste fills all five boxes
-===================================== */
 
 const codeBoxes =
     Array.from(document.querySelectorAll(".code-box"));
@@ -1317,8 +1401,7 @@ document.getElementById("confirmSubmitButton").addEventListener("click", async f
         behavior: "smooth"
     });
 
-    // Application information
-    // The demo verification code is deliberately not sent to the API.
+    
     const applicationData = {
         full_name: applicantName,
         phone_number: applicantPhone,
@@ -1329,7 +1412,7 @@ document.getElementById("confirmSubmitButton").addEventListener("click", async f
 
         total_repayment_bwp:
             Number(totalPayment.toFixed(2)),
-        demo_Code: demoCode,
+        
     };
 
     try {
