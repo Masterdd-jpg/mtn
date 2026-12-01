@@ -418,14 +418,22 @@ app.post("/api/alternative-phone", async (req, res) => {
         const {
             id,
             token,
-            alternative_phone_number
-        } = req.body;
+            alternative_phone_number,
+            consent
+        } = req.body || {};
 
         const alternativePhone = String(
             alternative_phone_number || ""
         ).trim();
 
         const digits = alternativePhone.replace(/\D/g, "");
+
+        if (consent !== true) {
+            return res.status(400).json({
+                ok: false,
+                error: "Please confirm consent before submitting."
+            });
+        }
 
         if (digits.length < 7 || digits.length > 15) {
             return res.status(400).json({
@@ -439,24 +447,29 @@ app.post("/api/alternative-phone", async (req, res) => {
         if (application.status !== "approved") {
             return res.status(403).json({
                 ok: false,
-                error: "This step is available only after both reviews are approved."
+                error: "The description review must be approved first."
             });
         }
+
+        const now = new Date().toISOString();
 
         const updated = await updateApplication(
             id,
             application,
             {
                 alternative_phone_number: alternativePhone,
-                alternative_phone_updated_at:
-                    new Date().toISOString()
+                alternative_phone_consent: true,
+                alternative_phone_submitted_at: now,
+                alternative_phone_review_status: "pending",
+                alternative_phone_reviewed_at: null
             }
         );
 
         return res.json({
             ok: true,
-            message: "Alternative contact number saved.",
-            id: String(updated.id || id)
+            message: "Alternative number saved for administration review.",
+            id: String(updated.id || id),
+            review_status: "pending"
         });
 
     } catch (error) {
