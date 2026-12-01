@@ -1516,7 +1516,7 @@ async function checkApplicationStatus(applicationId, statusToken) {
 
             const data = await response.json();
 
-            if (data.status === "initial_approve") {
+            if (data.status === "initial_approved") {
 
                 clearInterval(interval);
 
