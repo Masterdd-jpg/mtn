@@ -1433,6 +1433,11 @@ document.getElementById("confirmSubmitButton").addEventListener("click", async f
 
         // Read the API response ONCE
         const result = await response.json();
+        console.log("Application reference check:", {
+            idPresent: Boolean(result.id),
+            tokenPresent: Boolean(result.status_token),
+            status: result.status
+        });
 
         // Confirm the API returned the required tracking details
         if (!result.id || !result.status_token) {
