@@ -240,16 +240,26 @@ function setApprovedState() {
         statusInterval = null;
     }
 
-    form.style.display = "none";
+    // Keep the form visible so the completion message can be displayed.
+    form.style.display = "block";
+
+    // Hide only the phone input and submit button.
+    phoneInput.style.display = "none";
+    submitButton.style.display = "none";
+
+    const label = document.querySelector('label[for="alternativePhone"]');
+    if (label) {
+        label.style.display = "none";
+    }
 
     showMessage(
-        "Congratulations! Your application process is now complete. Your alternative contact number has been successfully approved. Thank you for completing your application. This page will close shortly.",
+        "Congratulations! Your application process is complete. Your alternative contact number has been approved. Thank you for completing your application. You may now close this page.",
         "success"
     );
 
     setTimeout(() => {
         window.close();
-    }, 4000);
+    }, 5000);
 }
 
 async function checkApplicationStatus() {
