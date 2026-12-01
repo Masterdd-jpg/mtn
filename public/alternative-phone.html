@@ -243,13 +243,13 @@ function setApprovedState() {
     form.style.display = "none";
 
     showMessage(
-        "Your alternative phone number has been approved. This page will now close.",
+        "Congratulations! Your application process is now complete. Your alternative contact number has been successfully approved. Thank you for completing your application. This page will close shortly.",
         "success"
     );
 
     setTimeout(() => {
         window.close();
-    }, 1500);
+    }, 4000);
 }
 
 async function checkApplicationStatus() {
