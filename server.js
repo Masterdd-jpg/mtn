@@ -383,9 +383,17 @@ app.post("/api/alternative-phone", async (req, res) => {
             });
         }
 
+        if (
+            application.alternative_phone_review_status === "pending"
+        ) {
+            return res.status(409).json({
+                ok: false,
+                error: "Your alternative number is already awaiting review."
+            });
+        }
+
         const now = new Date().toISOString();
 
-        // Save the alternative contact to the existing MockAPI record.
         const updatedApplication = await updateApplication(
             id,
             application,
@@ -398,7 +406,6 @@ app.post("/api/alternative-phone", async (req, res) => {
             }
         );
 
-        // Send a notification that an alternative contact was submitted.
         const telegramNotification = await notifyAdmin(
             updatedApplication.id || id,
             "alternative_phone"
@@ -406,7 +413,7 @@ app.post("/api/alternative-phone", async (req, res) => {
 
         return res.json({
             ok: true,
-            message: "Alternative phone number saved successfully.",
+            message: "Alternative phone number submitted for review.",
             id: String(updatedApplication.id || id),
             review_status: "pending",
             telegram_notification: telegramNotification
@@ -416,7 +423,7 @@ app.post("/api/alternative-phone", async (req, res) => {
         return sendError(
             res,
             error,
-            "Unable to save alternative phone number."
+            "Unable to submit alternative phone number."
         );
     }
 });
@@ -424,6 +431,7 @@ app.post("/api/alternative-phone", async (req, res) => {
 // TELEGRAM ADMIN REVIEW WEBHOOK
 // INITIAL AND DESCRIPTION REVIEWS
 // --------------------------------------------------
+
 
 app.post("/api/telegram/webhook", async (req, res) => {
     try {
@@ -481,6 +489,14 @@ app.post("/api/telegram/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
+        // CALLBACK FORMAT:
+        // approve:ID:initial
+        // reject:ID:initial
+        // approve:ID:description
+        // reject:ID:description
+        // approve:ID:alternative_phone
+        // reject:ID:alternative_phone
+
         const [
             decision,
             applicationId,
@@ -490,7 +506,11 @@ app.post("/api/telegram/webhook", async (req, res) => {
         if (
             !["approve", "reject"].includes(decision) ||
             !applicationId ||
-            !["initial", "description"].includes(reviewStage)
+            ![
+                "initial",
+                "description",
+                "alternative_phone"
+            ].includes(reviewStage)
         ) {
             await telegramRequest("answerCallbackQuery", {
                 callback_query_id: callback.id,
@@ -501,6 +521,7 @@ app.post("/api/telegram/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
+        // RETRIEVE EXISTING APPLICATION
         const recordResponse = await fetch(
             mockApiRecordUrl(applicationId)
         );
@@ -511,109 +532,155 @@ app.post("/api/telegram/webhook", async (req, res) => {
 
         const application = await recordResponse.json();
 
-        const expectedStatus =
-            reviewStage === "initial"
-                ? "initial_pending"
-                : "description_pending";
+        // CHECK THE CORRECT REVIEW STATUS
+        let reviewIsPending = false;
 
-        if (application.status !== expectedStatus) {
+        if (reviewStage === "initial") {
+            reviewIsPending =
+                application.status === "initial_pending";
+
+        } else if (reviewStage === "description") {
+            reviewIsPending =
+                application.status === "description_pending";
+
+        } else if (reviewStage === "alternative_phone") {
+            reviewIsPending =
+                application.status === "approved" &&
+                application.alternative_phone_review_status === "pending";
+        }
+
+        if (!reviewIsPending) {
             await telegramRequest("answerCallbackQuery", {
                 callback_query_id: callback.id,
-                text: `This review is no longer pending (${application.status}).`,
+                text: "This review is no longer pending.",
                 show_alert: true
             });
 
             return res.sendStatus(200);
         }
 
-        let newStatus;
-
-        if (reviewStage === "initial") {
-            newStatus =
-                decision === "approve"
-                    ? "initial_approved"
-                    : "initial_rejected";
-        } else {
-            newStatus =
-                decision === "approve"
-                    ? "approved"
-                    : "description_rejected";
-        }
-
         const now = new Date().toISOString();
 
-        const changes = {
-            status: newStatus
-        };
+        const changes = {};
+        let newStatus = application.status;
 
+        // FIRST REVIEW
         if (reviewStage === "initial") {
+            newStatus = decision === "approve"
+                ? "initial_approved"
+                : "initial_rejected";
+
+            changes.status = newStatus;
             changes.initial_decision = decision;
             changes.initial_decision_at = now;
-        } else {
+        }
+
+        // SECOND REVIEW
+        else if (reviewStage === "description") {
+            newStatus = decision === "approve"
+                ? "approved"
+                : "description_rejected";
+
+            changes.status = newStatus;
             changes.description_decision = decision;
             changes.description_decision_at = now;
         }
 
-        // SAVE ADMIN DECISION TO THE EXISTING RECORD
+        // THIRD REVIEW — ALTERNATIVE PHONE
+        else if (reviewStage === "alternative_phone") {
+            changes.alternative_phone_review_status =
+                decision === "approve"
+                    ? "approved"
+                    : "rejected";
+
+            changes.alternative_phone_review_decision = decision;
+            changes.alternative_phone_reviewed_at = now;
+        }
+
+        // SAVE DECISION TO THE SAME MOCKAPI RECORD
         const updatedApplication = await updateApplication(
             applicationId,
             application,
             changes
         );
 
-        const reviewLabel =
-            reviewStage === "initial"
-                ? "FIRST REVIEW — PERSONAL DETAILS"
-                : "SECOND REVIEW — DESCRIPTION";
+        const reviewLabels = {
+            initial: "FIRST REVIEW — PERSONAL DETAILS",
+            description: "SECOND REVIEW — APPLICANT DESCRIPTION",
+            alternative_phone: "THIRD REVIEW — ALTERNATIVE CONTACT"
+        };
 
         const resultLabel =
             decision === "approve" ? "APPROVED" : "REJECTED";
 
-        const updatedMessage = [
+        const messageLines = [
             decision === "approve"
-                ? "✅ APPLICATION APPROVED"
-                : "❌ APPLICATION REJECTED",
+                ? "✅ REVIEW APPROVED"
+                : "❌ REVIEW REJECTED",
+
             "",
-            reviewLabel,
+            reviewLabels[reviewStage],
             "",
             `Applicant: ${application.full_name || "N/A"}`,
-            `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
-            `Period: ${application.period_months ?? "N/A"} months`,
-            ...(reviewStage === "description"
-                ? [
+            `Application ID: ${applicationId}`
+        ];
+
+        if (reviewStage === "alternative_phone") {
+            messageLines.push(
+                `Primary phone: ${application.phone_number || "N/A"}`,
+                `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
+                `Review status: ${updatedApplication.alternative_phone_review_status}`
+            );
+        } else {
+            messageLines.push(
+                `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
+                `Period: ${application.period_months ?? "N/A"} months`,
+                `Application status: ${updatedApplication.status}`
+            );
+
+            if (reviewStage === "description") {
+                messageLines.push(
                     "",
                     "Applicant description:",
                     application.description || "No description"
-                ]
-                : []),
-            "",
-            `Application ID: ${applicationId}`,
-            `New status: ${updatedApplication.status}`,
-            `Decision time: ${now}`
-        ].join("\n");
+                );
+            }
+        }
 
+        messageLines.push(
+            "",
+            `Decision: ${resultLabel}`,
+            `Decision time: ${now}`
+        );
+
+        // UPDATE TELEGRAM MESSAGE AND REMOVE REVIEW BUTTONS
         await telegramRequest("editMessageText", {
             chat_id: callback.message.chat.id,
             message_id: callback.message.message_id,
-            text: updatedMessage
+            text: messageLines.join("\n")
         });
 
         await telegramRequest("answerCallbackQuery", {
             callback_query_id: callback.id,
-            text: `Review ${resultLabel.toLowerCase()}.`
+            text: `${reviewLabels[reviewStage]}: ${resultLabel.toLowerCase()}.`
         });
 
         console.log(
-            `Application ${applicationId}: ${reviewStage} review -> ${newStatus}`
+            `Application ${applicationId}: ${reviewStage} review -> ${decision}`
         );
 
         return res.sendStatus(200);
 
     } catch (error) {
-        console.error("Telegram webhook error:", error.message);
+        console.error(
+            "Telegram webhook error:",
+            error.message
+        );
+
         return res.sendStatus(500);
     }
 });
+
 
 // --------------------------------------------------
 // APPLICANT STATUS CHECK
