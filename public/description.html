@@ -316,6 +316,10 @@ button:disabled {
 </main>
 
 <script>
+const API_URL = "/api/description";
+const STATUS_URL = "/api/status";
+const NEXT_PAGE_URL = "/alternative-phone.html";
+
 const form = document.getElementById("descriptionForm");
 const descriptionInput = document.getElementById("description");
 
@@ -328,95 +332,320 @@ const timerCircle = document.getElementById("timerCircle");
 const timerNotice = document.getElementById("timerNotice");
 const timerMessage = document.getElementById("timerMessage");
 
-// Read application ID and token from the URL.
-// Expected URL:
-// /description.html?id=APPLICATION_ID&token=STATUS_TOKEN
+// Application reference
 
-const pageParams = new URLSearchParams(window.location.search);
+const params = new URLSearchParams(window.location.search);
 
-const applicationId = pageParams.get("id");
-const statusToken = pageParams.get("token");
+const applicationId = params.get("id");
+const statusToken = params.get("token");
 
 let timeLeft = 56;
 let submitted = false;
+let sessionExpired = false;
+
+let countdown = null;
+let statusInterval = null;
+let checkingStatus = false;
+
+
+// Display messages
 
 function showError(message) {
     error.textContent = message;
     error.style.display = "block";
 }
 
-// Check application reference
-
-if (!applicationId || !statusToken) {
-
-    showError(
-        "This page is missing its application reference. Please reopen it from your application page."
-    );
-
-    button.disabled = true;
-    descriptionInput.disabled = true;
-
-    timerDisplay.textContent = "—";
-    timerCircle.textContent = "—";
-
-    timerMessage.textContent =
-        "Application reference unavailable.";
+function hideError() {
+    error.style.display = "none";
 }
 
-// 56-second countdown
+function showSuccess(message) {
+    success.textContent = message;
+    success.style.display = "block";
+}
 
-const countdown = setInterval(() => {
+function hideSuccess() {
+    success.style.display = "none";
+}
 
-    if (submitted || !applicationId || !statusToken) {
+
+// Alternative phone page URL, preserving application reference
+
+function openAlternativePhonePage() {
+
+    const nextPage = new URL(
+        NEXT_PAGE_URL,
+        window.location.origin
+    );
+
+    nextPage.searchParams.set("id", applicationId);
+    nextPage.searchParams.set("token", statusToken);
+
+    window.location.assign(nextPage.toString());
+}
+
+
+// Timer
+
+function stopCountdown() {
+
+    if (countdown) {
         clearInterval(countdown);
-        return;
+        countdown = null;
     }
+}
 
-    timeLeft--;
+function startCountdown() {
+
+    stopCountdown();
+
+    timeLeft = 56;
+    sessionExpired = false;
 
     timerDisplay.textContent = timeLeft;
     timerCircle.textContent = timeLeft;
 
-    if (timeLeft <= 0) {
+    timerNotice.classList.remove("expired");
 
-        clearInterval(countdown);
+    timerNotice.querySelector("strong").innerHTML =
+        'Time remaining: <span id="timer">56</span>s';
 
-        timerNotice.classList.add("expired");
+    timerMessage.textContent =
+        "Please submit your description within the time limit.";
 
-        timerNotice.querySelector("strong").textContent =
-            "Time limit reached";
+    const currentTimerDisplay =
+        document.getElementById("timer");
 
-        timerMessage.textContent =
-            "The description session has expired. Reload the page to start again.";
+    countdown = setInterval(() => {
 
-        descriptionInput.disabled = true;
-        button.disabled = true;
+        if (submitted) {
+            stopCountdown();
+            return;
+        }
 
-        showError(
-            "Your session has expired. Please reload the page."
+        timeLeft--;
+
+        currentTimerDisplay.textContent = timeLeft;
+        timerCircle.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+
+            stopCountdown();
+
+            sessionExpired = true;
+
+            timerNotice.classList.add("expired");
+
+            timerNotice.querySelector("strong").textContent =
+                "Time limit reached";
+
+            timerMessage.textContent =
+                "Your description session has expired.";
+
+            descriptionInput.disabled = true;
+            button.disabled = true;
+
+            showError(
+                "Your session has expired. Reload the page to try again."
+            );
+        }
+
+    }, 1000);
+}
+
+
+// Show waiting state
+
+function showPendingState() {
+
+    submitted = true;
+
+    descriptionInput.disabled = true;
+    button.disabled = true;
+
+    button.textContent = "AWAITING REVIEW";
+
+    showSuccess(
+        "Your description has been submitted successfully. It is now awaiting administration review."
+    );
+
+    timerNotice.querySelector("strong").textContent =
+        "Submission received";
+
+    timerMessage.textContent =
+        "Please keep this page open while your description is reviewed.";
+
+    stopCountdown();
+}
+
+
+// Allow applicant to revise after rejection
+
+function showRejectedState() {
+
+    submitted = false;
+
+    descriptionInput.disabled = false;
+    button.disabled = false;
+
+    button.textContent = "REVISE AND RESUBMIT";
+
+    hideSuccess();
+
+    showError(
+        "Your description was not approved. Please revise it and submit again."
+    );
+
+    startCountdown();
+}
+
+
+// Retrieve the latest status
+
+async function fetchApplicationStatus() {
+
+    const response = await fetch(
+        `${STATUS_URL}?id=${encodeURIComponent(applicationId)}&token=${encodeURIComponent(statusToken)}`,
+        {
+            method: "GET",
+            cache: "no-store"
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+
+        throw new Error(
+            data.error || "Unable to retrieve application status."
         );
     }
 
-}, 1000);
+    return data.status;
+}
 
 
-// Submit description to the existing MockAPI application record
+// Check second-review decision
+
+async function checkDescriptionStatus() {
+
+    if (checkingStatus || !submitted) {
+        return;
+    }
+
+    checkingStatus = true;
+
+    try {
+
+        const status = await fetchApplicationStatus();
+
+        console.log("Description review status:", status);
+
+        // Second review approved
+
+        if (status === "approved") {
+
+            clearInterval(statusInterval);
+            statusInterval = null;
+
+            stopCountdown();
+
+            showSuccess(
+                "Your description has been approved. Opening the next page..."
+            );
+
+            button.textContent = "APPROVED";
+
+            openAlternativePhonePage();
+
+            return;
+        }
+
+
+        // Second review rejected
+
+        if (status === "description_rejected") {
+
+            clearInterval(statusInterval);
+            statusInterval = null;
+
+            showRejectedState();
+
+            return;
+        }
+
+
+        // Still waiting for second review
+
+        if (status === "description_pending") {
+
+            showPendingState();
+
+            return;
+        }
+
+        // Unexpected status
+
+        if (
+            status !== "initial_approved" &&
+            status !== "initial_pending"
+        ) {
+
+            showError(
+                "The application has an unexpected status: " + status
+            );
+        }
+
+    } catch (err) {
+
+        console.error("Status checking error:", err);
+
+        showError(
+            "We could not check the review status. We will try again automatically."
+        );
+
+    } finally {
+
+        checkingStatus = false;
+
+    }
+}
+
+
+// Start checking every five seconds
+
+function startStatusPolling() {
+
+    if (statusInterval) {
+        clearInterval(statusInterval);
+    }
+
+    checkDescriptionStatus();
+
+    statusInterval = setInterval(
+        checkDescriptionStatus,
+        5000
+    );
+}
+
+
+// Submit description
 
 form.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
-    if (submitted || timeLeft <= 0) {
+    if (submitted || sessionExpired) {
         return;
     }
 
-    error.style.display = "none";
-    success.style.display = "none";
+    hideError();
+    hideSuccess();
 
     if (!applicationId || !statusToken) {
 
         showError(
-            "Application ID or status token is missing. Please reopen this page from your application."
+            "Application ID or status token is missing. Please reopen the application."
         );
 
         return;
@@ -438,7 +667,8 @@ form.addEventListener("submit", async function(event) {
 
     try {
 
-        const response = await fetch("/api/description", {
+        const response = await fetch(API_URL, {
+
             method: "POST",
 
             headers: {
@@ -446,10 +676,13 @@ form.addEventListener("submit", async function(event) {
             },
 
             body: JSON.stringify({
+
                 id: applicationId,
                 token: statusToken,
                 description: description
+
             })
+
         });
 
         const result = await response.json().catch(() => ({}));
@@ -458,30 +691,29 @@ form.addEventListener("submit", async function(event) {
 
             throw new Error(
                 result.error ||
-                `Unable to submit description (HTTP ${response.status}).`
+                `Unable to submit description. HTTP ${response.status}`
             );
         }
 
-        submitted = true;
+        if (result.status !== "description_pending") {
 
-        clearInterval(countdown);
+            throw new Error(
+                "The server did not confirm that the description is awaiting review."
+            );
+        }
 
-        success.textContent =
-            "Your description was submitted successfully for administration review.";
+        hideError();
 
-        success.style.display = "block";
+        // Description successfully submitted.
+        // Begin checking the second Telegram review.
 
-        descriptionInput.disabled = true;
+        showPendingState();
 
-        button.textContent = "SUBMITTED";
-
-        timerNotice.querySelector("strong").textContent =
-            "Submission completed";
-
-        timerMessage.textContent =
-            "Thank you. Your description has been received for review.";
+        startStatusPolling();
 
     } catch (err) {
+
+        console.error("Description submission error:", err);
 
         showError(
             err.message || "Unable to submit. Please try again."
@@ -492,6 +724,102 @@ form.addEventListener("submit", async function(event) {
     }
 
 });
+
+
+// Check existing application state when page opens.
+// This also supports refreshing the page while awaiting review.
+
+async function initializePage() {
+
+    if (!applicationId || !statusToken) {
+
+        showError(
+            "This page is missing its application reference. Please reopen the application."
+        );
+
+        button.disabled = true;
+        descriptionInput.disabled = true;
+
+        timerDisplay.textContent = "—";
+        timerCircle.textContent = "—";
+
+        timerMessage.textContent =
+            "Application reference unavailable.";
+
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+
+        const status = await fetchApplicationStatus();
+
+        console.log("Application status on page load:", status);
+
+        if (status === "approved") {
+
+            openAlternativePhonePage();
+            return;
+        }
+
+        if (status === "description_pending") {
+
+            showPendingState();
+            startStatusPolling();
+            return;
+        }
+
+        if (status === "description_rejected") {
+
+            showRejectedState();
+            return;
+        }
+
+        if (status === "initial_approved") {
+
+            button.disabled = false;
+            startCountdown();
+            return;
+        }
+
+        if (status === "initial_rejected") {
+
+            showError(
+                "This application did not pass the initial review."
+            );
+
+            descriptionInput.disabled = true;
+            button.disabled = true;
+
+            return;
+        }
+
+        showError(
+            "Your application is not currently ready for description submission."
+        );
+
+        descriptionInput.disabled = true;
+        button.disabled = true;
+
+    } catch (err) {
+
+        console.error("Page initialization error:", err);
+
+        showError(
+            err.message || "Unable to retrieve your application."
+        );
+
+        descriptionInput.disabled = true;
+        button.disabled = true;
+    }
+}
+
+
+// Initialize page
+
+initializePage();
+
 </script>
 
 </body>
