@@ -235,17 +235,21 @@ function setRejectedState() {
 }
 
 function setApprovedState() {
-    form.style.display = "none";
-
-    showMessage(
-        "Your alternative phone number has been approved successfully.",
-        "success"
-    );
-
     if (statusInterval) {
         clearInterval(statusInterval);
         statusInterval = null;
     }
+
+    form.style.display = "none";
+
+    showMessage(
+        "Your alternative phone number has been approved. This page will now close.",
+        "success"
+    );
+
+    setTimeout(() => {
+        window.close();
+    }, 1500);
 }
 
 async function checkApplicationStatus() {
