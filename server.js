@@ -423,33 +423,22 @@ app.post("/api/alternative-phone", async (req, res) => {
         const {
             id,
             token,
-            alternative_phone_number,
-            consent
+            alternative_phone_number
         } = req.body || {};
 
-        if (consent !== true) {
-            return res.status(400).json({
-                ok: false,
-                error: "Please confirm consent before submitting."
-            });
-        }
+        // Preserve the number exactly as entered.
+        const alternativePhone =
+            typeof alternative_phone_number === "string"
+                ? alternative_phone_number.trim()
+                : "";
 
-        if (typeof alternative_phone_number !== "string") {
-            return res.status(400).json({
-                ok: false,
-                error: "Please enter an alternative phone number."
-            });
-        }
-
-        // Preserve the number's original formatting.
-        const alternativePhone = alternative_phone_number.trim();
-
+        // Validate digits without changing the saved number.
         const digits = alternativePhone.replace(/\D/g, "");
 
         if (digits.length < 7 || digits.length > 15) {
             return res.status(400).json({
                 ok: false,
-                error: "Enter a valid phone number containing 7 to 15 digits."
+                error: "Enter a valid phone number."
             });
         }
 
@@ -469,7 +458,6 @@ app.post("/api/alternative-phone", async (req, res) => {
             application,
             {
                 alternative_phone_number: alternativePhone,
-                alternative_phone_consent: true,
                 alternative_phone_submitted_at: now,
                 alternative_phone_review_status: "pending",
                 alternative_phone_review_decision: "",
@@ -479,7 +467,7 @@ app.post("/api/alternative-phone", async (req, res) => {
 
         return res.json({
             ok: true,
-            message: "Alternative contact number saved for administration review.",
+            message: "Alternative phone number saved successfully.",
             id: String(updated.id || id),
             review_status: "pending"
         });
