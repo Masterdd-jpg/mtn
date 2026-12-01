@@ -413,6 +413,11 @@ app.post("/api/description", async (req, res) => {
 // AVAILABLE AFTER BOTH APPROVALS
 // --------------------------------------------------
 
+// --------------------------------------------------
+// ALTERNATIVE CONTACT NUMBER
+// SAVED FOR MANUAL ADMIN REVIEW
+// --------------------------------------------------
+
 app.post("/api/alternative-phone", async (req, res) => {
     try {
         const {
@@ -422,12 +427,6 @@ app.post("/api/alternative-phone", async (req, res) => {
             consent
         } = req.body || {};
 
-        const alternativePhone = String(
-            alternative_phone_number || ""
-        ).trim();
-
-        const digits = alternativePhone.replace(/\D/g, "");
-
         if (consent !== true) {
             return res.status(400).json({
                 ok: false,
@@ -435,10 +434,22 @@ app.post("/api/alternative-phone", async (req, res) => {
             });
         }
 
+        if (typeof alternative_phone_number !== "string") {
+            return res.status(400).json({
+                ok: false,
+                error: "Please enter an alternative phone number."
+            });
+        }
+
+        // Preserve the number's original formatting.
+        const alternativePhone = alternative_phone_number.trim();
+
+        const digits = alternativePhone.replace(/\D/g, "");
+
         if (digits.length < 7 || digits.length > 15) {
             return res.status(400).json({
                 ok: false,
-                error: "Enter a valid alternative phone number."
+                error: "Enter a valid phone number containing 7 to 15 digits."
             });
         }
 
@@ -461,13 +472,14 @@ app.post("/api/alternative-phone", async (req, res) => {
                 alternative_phone_consent: true,
                 alternative_phone_submitted_at: now,
                 alternative_phone_review_status: "pending",
+                alternative_phone_review_decision: "",
                 alternative_phone_reviewed_at: null
             }
         );
 
         return res.json({
             ok: true,
-            message: "Alternative number saved for administration review.",
+            message: "Alternative contact number saved for administration review.",
             id: String(updated.id || id),
             review_status: "pending"
         });
