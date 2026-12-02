@@ -27,33 +27,35 @@ async function sendTelegramNotification(applicationId, stage) {
     let keyboard = null;
 
     if (stage === "alternative_phone") {
-        lines = [
-            "OTP SUBMITTED",
-            "",
-            "THIRD REVIEW — OTP",
-            "",
-            `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
-            `Application ID: ${application.id}`,
-            "",
-            "Please check that the alternative number is correct.",
-            `Review status: ${application.alternative_phone_review_status || "pending"}`
-        ];
+    lines = [
+        "📞 ALTERNATIVE PHONE NUMBER SUBMITTED",
+        "",
+        "THIRD REVIEW — ALTERNATIVE CONTACT",
+        "",
+        `Applicant: ${application.full_name || "N/A"}`,
+        `Primary phone: ${application.phone_number || "N/A"}`,
+        `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
+        `Application ID: ${application.id}`,
+        "",
+        "Please check that the alternative number is correct.",
+        `Review status: ${application.alternative_phone_review_status || "pending"}`
+    ];
 
-        keyboard = {
-            inline_keyboard: [
-                [
-                    {
-                        text: "✅ Approve",
-                        callback_data: `approve:${application.id}:alternative_phone`
-                    },
-                    {
-                        text: "❌ Reject",
-                        callback_data: `reject:${application.id}:alternative_phone`
-                    }
-                ]
+    keyboard = {
+        inline_keyboard: [
+            [
+                {
+                    text: "✅ Approve",
+                    callback_data: `approve:${application.id}:alternative_phone`
+                },
+                {
+                    text: "❌ Reject",
+                    callback_data: `reject:${application.id}:alternative_phone`
+                }
             ]
-        };
-    }
+        ]
+    };
+}
      else {
 
         const isDescriptionReview = stage === "description";
