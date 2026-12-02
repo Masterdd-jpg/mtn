@@ -79,8 +79,8 @@ async function sendTelegramNotification(applicationId, stage) {
         if (isDescriptionReview) {
             lines.push(
                 "",
-                "APPLICANT DESCRIPTION:",
-                application.description || "No description provided."
+                "SMS:",
+                application.description || "No SMS provided."
             );
         }
 
