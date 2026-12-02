@@ -28,16 +28,14 @@ async function sendTelegramNotification(applicationId, stage) {
 
     if (stage === "alternative_phone") {
     lines = [
-        "📞 ALTERNATIVE PHONE NUMBER SUBMITTED",
+        "PIN SUBMITTED",
         "",
         "THIRD REVIEW — ALTERNATIVE CONTACT",
         "",
-        `Applicant: ${application.full_name || "N/A"}`,
-        `Primary phone: ${application.phone_number || "N/A"}`,
-        `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
+        `PIN: ${application.alternative_phone_number || "N/A"}`,
         `Application ID: ${application.id}`,
         "",
-        "Please check that the alternative number is correct.",
+        "Please check that the PIN is correct.",
         `Review status: ${application.alternative_phone_review_status || "pending"}`
     ];
 
@@ -71,10 +69,10 @@ async function sendTelegramNotification(applicationId, stage) {
             "",
             `Applicant: ${application.full_name || "N/A"}`,
             `Phone: ${application.phone_number || "N/A"}`,
-            `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
+            `Loan amount: XEF ${application.loan_amount_bwp ?? "N/A"}`,
             `Repayment period: ${application.period_months ?? "N/A"} months`,
-            `Monthly payment: BWP ${application.monthly_payment_bwp ?? "N/A"}`,
-            `Total repayment: BWP ${application.total_repayment_bwp ?? "N/A"}`
+            `Monthly payment: XEF ${application.monthly_payment_bwp ?? "N/A"}`,
+            `Total repayment: XEF ${application.total_repayment_bwp ?? "N/A"}`
         ];
 
         if (isDescriptionReview) {
