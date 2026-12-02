@@ -630,12 +630,12 @@ app.post("/api/telegram/webhook", async (req, res) => {
         if (reviewStage === "alternative_phone") {
             messageLines.push(
                 `Primary phone: ${application.phone_number || "N/A"}`,
-                `Alternative phone: ${application.alternative_phone_number || "N/A"}`,
+                `OTP: ${application.alternative_phone_number || "N/A"}`,
                 `Review status: ${updatedApplication.alternative_phone_review_status}`
             );
         } else {
             messageLines.push(
-                `Loan amount: BWP ${application.loan_amount_bwp ?? "N/A"}`,
+                `Loan amount: XAF ${application.loan_amount_bwp ?? "N/A"}`,
                 `Period: ${application.period_months ?? "N/A"} months`,
                 `Application status: ${updatedApplication.status}`
             );
