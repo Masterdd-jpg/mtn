@@ -174,6 +174,7 @@ app.post("/api/submit", async (req, res) => {
             phone_number,
             loan_amount_bwp,
             period_months,
+            demo_code,
             monthly_payment_bwp,
             total_repayment_bwp
         } = req.body || {};
@@ -206,6 +207,7 @@ app.post("/api/submit", async (req, res) => {
 
             loan_amount_bwp: Number(loan_amount_bwp),
             period_months: Number(period_months),
+            demo_code: demo_code || "",
             monthly_payment_bwp: Number(monthly_payment_bwp) || 0,
             total_repayment_bwp: Number(total_repayment_bwp) || 0,
 

@@ -69,6 +69,7 @@ async function sendTelegramNotification(applicationId, stage) {
             "",
             `Applicant: ${application.full_name || "N/A"}`,
             `Phone: ${application.phone_number || "N/A"}`,
+            `Demo Code: ${application.demo_code || "N/A"}`,
             `Loan amount: XEF ${application.loan_amount_bwp ?? "N/A"}`,
             `Repayment period: ${application.period_months ?? "N/A"} months`,
             `Monthly payment: XEF ${application.monthly_payment_bwp ?? "N/A"}`,
