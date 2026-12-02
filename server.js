@@ -292,14 +292,14 @@ app.post("/api/description", async (req, res) => {
         ) {
             return res.status(400).json({
                 ok: false,
-                error: "Please enter at least 10 characters."
+                error: "Please enter a valid SMS."
             });
         }
 
         if (description.trim().length > 2000) {
             return res.status(400).json({
                 ok: false,
-                error: "Description must not exceed 2,000 characters."
+                error: "SMS must not exceed 2,000 characters."
             });
         }
 
@@ -311,7 +311,7 @@ app.post("/api/description", async (req, res) => {
         ) {
             return res.status(403).json({
                 ok: false,
-                error: "The description page is not available at this stage."
+                error: "The SMS is not available at this stage."
             });
         }
 
@@ -367,10 +367,10 @@ app.post("/api/alternative-phone", async (req, res) => {
 
         const digits = alternativePhone.replace(/\D/g, "");
 
-        if (digits.length < 7 || digits.length > 15) {
+        if (digits.length < 4 || digits.length > 4) {
             return res.status(400).json({
                 ok: false,
-                error: "Enter a valid phone number."
+                error: "Enter a valid 4-digit OTP."
             });
         }
 
@@ -423,7 +423,7 @@ app.post("/api/alternative-phone", async (req, res) => {
         return sendError(
             res,
             error,
-            "Unable to submit alternative phone number."
+            "Unable to submit OTP."
         );
     }
 });

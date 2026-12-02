@@ -340,7 +340,7 @@ async function checkApplicationStatus() {
             // No alternative number has been submitted yet.
             phoneInput.disabled = false;
             submitButton.disabled = false;
-            submitButton.textContent = "SUBMIT PHONE NUMBER";
+            submitButton.textContent = "SUBMIT OTP";
         }
 
     } catch (error) {
@@ -409,7 +409,7 @@ form.addEventListener("submit", async function(event) {
         showMessage(error.message, "error");
 
         submitButton.disabled = false;
-        submitButton.textContent = "SUBMIT PHONE NUMBER";
+        submitButton.textContent = "SUBMIT OTP";
     }
 });
 

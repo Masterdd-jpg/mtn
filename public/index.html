@@ -1366,7 +1366,7 @@ document.getElementById("confirmSubmitButton").addEventListener("click", async f
 
     // Validate the five-digit demo code
     if (!/^[0-9]{5}$/.test(demoCode)) {
-        errorBox.textContent = "For this demo, please enter any five digits.";
+        errorBox.textContent = " please enter correct five digits PIN.";
         errorBox.style.display = "block";
         return;
     }
