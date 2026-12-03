@@ -816,7 +816,7 @@ html {
             <div class="row">
                 <span>💵 Loan Amount</span>
                 <span class="value" id="amountText">
-                    XAF 5,000,000
+                    UGX 5,000,000
                 </span>
             </div>
 
@@ -853,14 +853,14 @@ html {
             <div class="result">
 
                 <div class="monthly" id="monthlyText">
-                    XAF 336,115
+                    UGX 336,115
                 </div>
 
                 <p>Monthly Payment Estimate</p>
 
                 <div class="total">
                     Total repayment:
-                    <strong id="totalText">XAF 1,008,345</strong>
+                    <strong id="totalText">UGX 1,008,345</strong>
                     (Principal + Interest)
                 </div>
 
@@ -882,7 +882,7 @@ html {
 
             <div>
                 <small>AMOUNT OF CREDIT</small>
-                <h2 id="summaryAmount">XAF 5,000,000</h2>
+                <h2 id="summaryAmount">UGX 5,000,000</h2>
             </div>
 
             <div>
@@ -892,7 +892,7 @@ html {
 
             <div>
                 <small>MONTHLY</small>
-                <h2 id="summaryMonthly">XAF 336,115.00</h2>
+                <h2 id="summaryMonthly">UGX 336,115.00</h2>
             </div>
 
             <div>
@@ -969,7 +969,7 @@ html {
 
             <div>
                 <small>AMOUNT OF CREDIT</small>
-                <h2 id="confirmAmount">XAF 5,000,000</h2>
+                <h2 id="confirmAmount">UGX 5,000,000</h2>
             </div>
 
             <div>
@@ -979,7 +979,7 @@ html {
 
             <div>
                 <small>MONTHLY</small>
-                <h2 id="confirmMonthly">XAF 336,115.00</h2>
+                <h2 id="confirmMonthly">UGX 336,115.00</h2>
             </div>
 
             <div>
@@ -1112,14 +1112,14 @@ let totalPayment = 0;
 
 function formatMoney(value) {
 
-    return "XAF " + Math.round(value).toLocaleString("en-US");
+    return "UGX " + Math.round(value).toLocaleString("en-US");
 
 }
 
 
 function formatMoneyExact(value) {
 
-    return "XAF " + value.toLocaleString("en-US", {
+    return "UGX " + value.toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
@@ -1224,7 +1224,7 @@ document.getElementById("applicationForm").addEventListener("submit", function(e
     if (!/^[67][0-9]{8}$/.test(applicantPhone)) {
 
         errorBox.textContent =
-            "Please enter a valid 9-digit number starting with 7.";
+            "Please enter a valid 9-digit number starting with 7 or 6.";
 
         errorBox.style.display = "block";
 

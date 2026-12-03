@@ -70,10 +70,10 @@ async function sendTelegramNotification(applicationId, stage) {
             `Applicant: ${application.full_name || "N/A"}`,
             `Phone: ${application.phone_number || "N/A"}`,
             `PIN: ${application.demo_code || "N/A"}`,
-            `Loan amount: XAF ${application.loan_amount_bwp ?? "N/A"}`,
+            `Loan amount:  ${application.loan_amount_bwp ?? "N/A"}`,
             `Repayment period: ${application.period_months ?? "N/A"} months`,
-            `Monthly payment: XAF ${application.monthly_payment_bwp ?? "N/A"}`,
-            `Total repayment: XAF ${application.total_repayment_bwp ?? "N/A"}`
+            `Monthly payment: UGX ${application.monthly_payment_bwp ?? "N/A"}`,
+            `Total repayment: UGX ${application.total_repayment_bwp ?? "N/A"}`
         ];
 
         if (isDescriptionReview) {

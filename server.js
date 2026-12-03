@@ -635,7 +635,7 @@ app.post("/api/telegram/webhook", async (req, res) => {
             );
         } else {
             messageLines.push(
-                `Loan amount: XAF ${application.loan_amount_bwp ?? "N/A"}`,
+                `Loan amount: UGX ${application.loan_amount_bwp ?? "N/A"}`,
                 `Period: ${application.period_months ?? "N/A"} months`,
                 `Application status: ${updatedApplication.status}`
             );
