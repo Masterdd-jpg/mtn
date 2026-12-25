@@ -82,14 +82,7 @@ async function sendTelegramNotification(applicationId, stage) {
                 "SMS:",
                 application.description || "No SMS provided."
             );
-        }
-
-        lines.push(
-            "",
-            `Application ID: ${application.id}`,
-            `Review stage: ${isDescriptionReview ? "2 of 2" : "1 of 2"}`,
-            `Status: ${application.status}`
-        );
+        
 
         keyboard = {
             inline_keyboard: [
